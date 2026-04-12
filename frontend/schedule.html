@@ -116,6 +116,32 @@
     .band-2 { background: #fdf6ec; }
     .band-3 { background: #f2fbf4; }
 
+    /* ── Per-program card colours ── */
+
+    /* BSAE — Pastel Green */
+    .prog-bsae { border-color: #a8d5b5; }
+    .prog-bsae .schedule-card-header { background: #5a9e78; }
+    .prog-bsae .schedule-table thead tr { background: #4a8566; }
+    .prog-bsae .band-0 { background: #eaf6ee; }
+    .prog-bsae .band-2 { background: #f4faf6; }
+    .prog-bsae .band-3 { background: #dff0e6; }
+
+    /* AB/BENG — Pastel Peach */
+    .prog-abbeng { border-color: #f0c4a8; }
+    .prog-abbeng .schedule-card-header { background: #c97a52; }
+    .prog-abbeng .schedule-table thead tr { background: #b06640; }
+    .prog-abbeng .band-0 { background: #fdf2eb; }
+    .prog-abbeng .band-2 { background: #fdf7f2; }
+    .prog-abbeng .band-3 { background: #fae5d5; }
+
+    /* EDAE — Pastel Purple */
+    .prog-edae { border-color: #cdb8e8; }
+    .prog-edae .schedule-card-header { background: #7a5aad; }
+    .prog-edae .schedule-table thead tr { background: #64488f; }
+    .prog-edae .band-0 { background: #f3edfb; }
+    .prog-edae .band-2 { background: #f8f5fd; }
+    .prog-edae .band-3 { background: #e9dff7; }
+
     /* Empty state */
     .schedule-empty {
       text-align: center;
@@ -126,11 +152,11 @@
     .schedule-empty-icon { font-size: 40px; margin-bottom: 12px; }
 
     /* ════════════════════════════════════════════════════════
-       PRINT STYLES — A3 Landscape
+       PRINT STYLES — A3 Portrait
     ════════════════════════════════════════════════════════ */
     @media print {
       @page {
-        size: A3 landscape;
+        size: A3 portrait;
         margin: 10mm 12mm;
       }
 
@@ -156,19 +182,21 @@
       }
 
       .schedule-grid {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5mm;
+        display: block;
         padding: 0;
-        align-items: flex-start;
       }
 
       .schedule-card {
-        flex: 1 1 120mm;
+        width: 100%;
         box-shadow: none;
         border: 1px solid #aac4de;
         border-radius: 4px;
         break-inside: avoid;
+        break-after: page;
+      }
+
+      .schedule-card:last-child {
+        break-after: auto;
       }
 
       .schedule-card-header {
@@ -194,6 +222,25 @@
       .band-0 { background: #eef4fb !important; }
       .band-2 { background: #fdf6ec !important; }
       .band-3 { background: #f2fbf4 !important; }
+
+      /* Program colours in print */
+      .prog-bsae .schedule-card-header { background: #5a9e78 !important; }
+      .prog-bsae .schedule-table thead tr { background: #4a8566 !important; }
+      .prog-bsae .band-0 { background: #eaf6ee !important; }
+      .prog-bsae .band-2 { background: #f4faf6 !important; }
+      .prog-bsae .band-3 { background: #dff0e6 !important; }
+
+      .prog-abbeng .schedule-card-header { background: #c97a52 !important; }
+      .prog-abbeng .schedule-table thead tr { background: #b06640 !important; }
+      .prog-abbeng .band-0 { background: #fdf2eb !important; }
+      .prog-abbeng .band-2 { background: #fdf7f2 !important; }
+      .prog-abbeng .band-3 { background: #fae5d5 !important; }
+
+      .prog-edae .schedule-card-header { background: #7a5aad !important; }
+      .prog-edae .schedule-table thead tr { background: #64488f !important; }
+      .prog-edae .band-0 { background: #f3edfb !important; }
+      .prog-edae .band-2 { background: #f8f5fd !important; }
+      .prog-edae .band-3 { background: #e9dff7 !important; }
     }
   </style>
 </head>
@@ -204,7 +251,7 @@
 ══════════════════════════════════════════════════════════ -->
 <aside class="sidebar">
   <div class="sidebar-brand">
-    <img src="/assets/EAU_Logo.png" alt="EAU Logo" class="sidebar-logo">
+    <img src="../assets/EAU_Logo.png" alt="EAU Logo" class="sidebar-logo">
     <div>
       <div class="sidebar-uni-name">Emirates Aviation University</div>
       <div class="sidebar-app-name">FOE Exam Planner</div>
@@ -220,7 +267,27 @@
     <a href="schedule.html" class="sidebar-link active">
       <span class="nav-icon">📅</span> Exam Schedule
     </a>
+    <a href="schedule-invigilators.html" class="sidebar-link">
+      <span class="nav-icon">👁️</span> Schedule (with Invigilators)
+    </a>
+    <a href="shared-modules.html" class="sidebar-link">
+      <span class="nav-icon">🔗</span> Shared Modules
+    </a>
+    <a href="shared-venues.html" class="sidebar-link">
+      <span class="nav-icon">🏛️</span> Shared Venues
+    </a>
   </nav>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">Data File</div>
+  <div class="sidebar-file-status">
+    <span class="file-dot" id="fileStatusDot"></span>
+    <span id="fileStatusText" style="font-size:11px; color:rgba(255,255,255,0.5);">Not connected</span>
+  </div>
+  <div class="sidebar-file-btns">
+    <button class="sidebar-file-btn" id="connectFileBtn">📂 Connect exams.json</button>
+    <button class="sidebar-file-btn" id="exportFileBtn">⬇️ Export JSON backup</button>
+  </div>
 
   <div class="sidebar-footer">
     &copy; 2026 Mohammed Khateeb
@@ -236,7 +303,7 @@
   <div class="topbar no-print">
     <span class="topbar-title">📅 Exam Schedule</span>
     <button class="btn btn-primary btn-sm" onclick="window.print()">
-      🖨️ Print / Save as A3 PDF
+      🖨️ Print / Save as A3 Portrait PDF
     </button>
   </div>
 
@@ -277,6 +344,7 @@
 
 </div><!-- /main-content -->
 
+<script src="js/storage.js"></script>
 <script src="js/schedule.js"></script>
 </body>
 </html>

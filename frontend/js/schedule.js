@@ -1,10 +1,10 @@
 /* ══════════════════════════════════════════════════════════
    FOE Exam Planner — Schedule Page
+   All data via storage.js (localStorage + file sync)
    ══════════════════════════════════════════════════════════ */
 
 'use strict';
 
-// ── Program config (display order + full names) ───────────
 const PROGRAM_CONFIG = [
   { id: 'BSAE',    label: 'BSc in Aeronautical Engineering' },
   { id: 'AB/BENG', label: 'Applied Bachelor & BEng (AE/AV/ME)' },
@@ -12,18 +12,15 @@ const PROGRAM_CONFIG = [
   { id: 'EDAE',    label: 'Engineering Diploma in Aeronautical Engineering' }
 ];
 
-// ── State ─────────────────────────────────────────────────
 let allExams      = [];
 let allClassrooms = [];
 
-// ── DOM Refs ──────────────────────────────────────────────
-const scheduleGrid    = document.getElementById('scheduleGrid');
-const filterExamType  = document.getElementById('filterExamType');
-const filterSemester  = document.getElementById('filterSemester');
-const scheduleCount   = document.getElementById('scheduleCount');
-const printHeaderSub  = document.getElementById('printHeaderSub');
+const scheduleGrid   = document.getElementById('scheduleGrid');
+const filterExamType = document.getElementById('filterExamType');
+const filterSemester = document.getElementById('filterSemester');
+const scheduleCount  = document.getElementById('scheduleCount');
+const printHeaderSub = document.getElementById('printHeaderSub');
 
-// ── Helpers ───────────────────────────────────────────────
 function formatDate(dateStr) {
   if (!dateStr) return '—';
   const [y, m, d] = dateStr.split('-');
@@ -48,8 +45,7 @@ function formatTime(t) {
 
 function getVenueNames(exam) {
   const ids = exam.venueIds && exam.venueIds.length > 0
-    ? exam.venueIds
-    : (exam.venueId ? [exam.venueId] : []);
+    ? exam.venueIds : (exam.venueId ? [exam.venueId] : []);
   return ids.map(id => {
     const room = allClassrooms.find(c => c.id === id);
     return room ? room.name : id;
@@ -62,9 +58,14 @@ function escHtml(str) {
   }[c]));
 }
 
-// ── Build one program table ───────────────────────────────
-function buildProgramTable(title, exams) {
-  // Group by date, sort each date group by start time
+const PROGRAM_CARD_CLASS = {
+  'BSAE':    'prog-bsae',
+  'AB/BENG': 'prog-abbeng',
+  'ABAME':   'prog-abame',
+  'EDAE':    'prog-edae'
+};
+
+function buildProgramTable(title, exams, programId) {
   const byDate = {};
   exams.forEach(e => {
     if (!byDate[e.date]) byDate[e.date] = [];
@@ -75,7 +76,7 @@ function buildProgramTable(title, exams) {
   let rowsHtml = '';
 
   sortedDates.forEach((date, dateIdx) => {
-    const group = byDate[date].sort((a, b) => a.startTime.localeCompare(b.startTime));
+    const group     = byDate[date].sort((a, b) => a.startTime.localeCompare(b.startTime));
     const bandClass = `band-${dateIdx % 4}`;
 
     group.forEach((exam, i) => {
@@ -90,15 +91,17 @@ function buildProgramTable(title, exams) {
             <strong>${escHtml(exam.moduleCode)}</strong>
             ${exam.moduleCode !== exam.moduleName ? ` &mdash; ${escHtml(exam.moduleName)}` : ''}
           </td>
-          <td>${escHtml(exam.instructorName)}</td>
           <td class="venue-cell">${venues}</td>
           <td class="timing-cell">${escHtml(formatTime(exam.startTime))} &ndash; ${escHtml(formatTime(exam.endTime))}</td>
+          <td>${escHtml(exam.instructorName)}</td>
         </tr>`;
     });
   });
 
+  const progClass = PROGRAM_CARD_CLASS[programId] || '';
+
   return `
-    <div class="schedule-card">
+    <div class="schedule-card ${progClass}">
       <div class="schedule-card-header">${escHtml(title)}</div>
       <div style="overflow-x:auto;">
         <table class="schedule-table">
@@ -107,9 +110,9 @@ function buildProgramTable(title, exams) {
               <th>Date</th>
               <th>Day</th>
               <th>Module</th>
-              <th>Instructor</th>
               <th>Venue</th>
               <th>Timings</th>
+              <th>Instructor</th>
             </tr>
           </thead>
           <tbody>${rowsHtml}</tbody>
@@ -118,28 +121,23 @@ function buildProgramTable(title, exams) {
     </div>`;
 }
 
-// ── Render full schedule ──────────────────────────────────
 function renderSchedule() {
   const examType = filterExamType.value;
   const semester = filterSemester.value;
 
-  // Filter
   const filtered = allExams.filter(e => {
     if (examType && e.examName !== examType) return false;
     if (semester && e.semester !== semester) return false;
     return true;
   });
 
-  // Update print subtitle
-  const typeLabel    = examType  ? examType  : 'All Exam Types';
-  const semLabel     = semester  ? semester  : 'All Semesters';
+  const typeLabel = examType ? examType : 'All Exam Types';
+  const semLabel  = semester ? semester : 'All Semesters';
   printHeaderSub.textContent = `${semLabel} — ${typeLabel} Schedule`;
 
-  // Build title suffix
   const typeSuffix = examType ? `${examType} ` : '';
   const semSuffix  = semester ? `${semester} ` : '';
 
-  // Group by program
   const byProgram = {};
   filtered.forEach(e => {
     const prog = e.program || 'Unknown';
@@ -159,27 +157,21 @@ function renderSchedule() {
   }
 
   let html = '';
-
-  // Render in defined program order first
   PROGRAM_CONFIG.forEach(prog => {
     const progExams = byProgram[prog.id];
     if (!progExams || progExams.length === 0) return;
     const title = `${prog.label} ${semSuffix}${typeSuffix}Exam Schedule`;
-    html += buildProgramTable(title, progExams);
+    html += buildProgramTable(title, progExams, prog.id);
   });
-
-  // Any programs not in the predefined list
   Object.keys(byProgram).forEach(pid => {
     if (!PROGRAM_CONFIG.find(p => p.id === pid)) {
-      const title = `${pid} ${semSuffix}${typeSuffix}Exam Schedule`;
-      html += buildProgramTable(title, byProgram[pid]);
+      html += buildProgramTable(`${pid} ${semSuffix}${typeSuffix}Exam Schedule`, byProgram[pid], pid);
     }
   });
 
   scheduleGrid.innerHTML = html;
 }
 
-// ── Populate semester filter from data ────────────────────
 function populateSemesterFilter() {
   const semesters = [...new Set(allExams.map(e => e.semester).filter(Boolean))].sort();
   semesters.forEach(s => {
@@ -188,29 +180,32 @@ function populateSemesterFilter() {
     opt.textContent = s;
     filterSemester.appendChild(opt);
   });
-  // Auto-select if only one semester
   if (semesters.length === 1) filterSemester.value = semesters[0];
 }
 
 // ── Init ──────────────────────────────────────────────────
-(async () => {
-  try {
-    const [examsRes, classroomsRes] = await Promise.all([
-      fetch('/api/exams'),
-      fetch('/api/classrooms')
-    ]);
-    allExams      = await examsRes.json();
-    allClassrooms = await classroomsRes.json();
+(function init() {
+  setupFileUI(
+    document.getElementById('fileStatusDot'),
+    document.getElementById('fileStatusText'),
+    document.getElementById('connectFileBtn'),
+    document.getElementById('exportFileBtn')
+  );
 
+  window.addEventListener('examsUpdated', () => {
+    allExams = getExams();
+    // Rebuild semester filter if new semesters appeared
+    const curSem = filterSemester.value;
+    filterSemester.innerHTML = '<option value="">All Semesters</option>';
     populateSemesterFilter();
+    filterSemester.value = curSem;
     renderSchedule();
-  } catch (err) {
-    scheduleGrid.innerHTML = `
-      <div class="schedule-empty" style="width:100%;">
-        <div class="schedule-empty-icon">⚠️</div>
-        <p>Failed to load schedule: ${err.message}</p>
-      </div>`;
-  }
+  });
+
+  allClassrooms = getClassrooms();
+  allExams      = getExams();
+  populateSemesterFilter();
+  renderSchedule();
 })();
 
 filterExamType.addEventListener('change', renderSchedule);
