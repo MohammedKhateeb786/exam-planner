@@ -231,5 +231,12 @@
     "totalSeats": 42,
     "columns": ["A","B","C","D","E","F","G"],
     "rows": [1,2,3,4,5,6]
+  },
+  {
+    "id": "MSTeam",
+    "name": "MSTeam",
+    "totalSeats": 0,
+    "columns": [],
+    "rows": []
   }
 ]
