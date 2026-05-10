@@ -34,6 +34,9 @@
     <a href="schedule-invigilators.html" class="sidebar-link">
       <span class="nav-icon">👁️</span> Schedule (with Invigilators)
     </a>
+    <a href="invigilator-report.html" class="sidebar-link">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
     <a href="shared-modules.html" class="sidebar-link">
       <span class="nav-icon">🔗</span> Shared Modules
     </a>
@@ -42,6 +45,9 @@
     </a>
     <a href="venue-details.html" class="sidebar-link">
       <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
     </a>
     <a href="student-data.html" class="sidebar-link">
       <span class="nav-icon">👤</span> Student Data
@@ -92,7 +98,7 @@
     <div id="examLoadingState" class="card">
       <div class="card-body" style="text-align:center; padding:40px;">
         <div class="spinner spinner-blue"></div>
-        <p style="margin-top:12px; color:#6c757d;">Loading exam details…</p>
+        <p style="margin-top:12px; color: var(--gray-600);">Loading exam details…</p>
       </div>
     </div>
 
@@ -110,7 +116,7 @@
     <div class="card">
       <div class="card-header">📋 Paste Student Data</div>
       <div class="card-body">
-        <p style="font-size:13px; color:#6c757d; margin-bottom:12px;">
+        <p style="font-size:13px; color: var(--gray-600); margin-bottom:12px;">
           Paste student records below — one student per line, <strong>Student ID</strong> and <strong>Student Name</strong> separated by a tab or multiple spaces.
         </p>
         <div class="form-group" style="margin-bottom:12px;">
@@ -148,21 +154,47 @@
           </table>
         </div>
       </div>
-      <div class="card-body" style="padding-top:0; border-top:1px solid #e9ecef;">
+      <div class="card-body" style="padding-top:0; border-top:1px solid var(--divider);">
         <div class="form-actions">
+          <button class="btn btn-primary" id="addStudentsBtn" style="display:none;">➕ Add to Existing List</button>
           <button class="btn btn-primary" id="saveStudentsBtn">💾 Save Students &amp; Assign Seats</button>
           <button class="btn btn-ghost" id="cancelPreviewBtn">Cancel</button>
+        </div>
+        <p id="saveModeHint" style="font-size:12px; color: var(--gray-600); margin:8px 0 0;"></p>
+      </div>
+    </div>
+
+    <!-- ── Replace Confirm Modal ─────────────────────────── -->
+    <div class="modal-overlay hidden" id="replaceConfirmModal">
+      <div class="modal">
+        <div class="modal-header" style="background: var(--red);">
+          <span>⚠️ Replace All Students</span>
+          <button class="modal-close" id="closeReplaceConfirmModal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p>This exam already has <strong id="replaceExistingCount">0</strong> student(s).
+          Saving will <strong>delete the entire current list</strong> (including any seat
+          assignments and attendance warnings) and replace it with the
+          <strong id="replaceNewCount">0</strong> parsed student(s).</p>
+          <p style="margin-top:10px; font-size:13px; color: var(--gray-600);">
+            If you only want to add new students, click Cancel and use
+            <strong>➕ Add to Existing List</strong> instead.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost btn-sm" id="cancelReplaceConfirmBtn">Cancel</button>
+          <button class="btn btn-red btn-sm" id="confirmReplaceBtn">🔄 Replace All</button>
         </div>
       </div>
     </div>
 
     <!-- ── Seating Optimisation ──────────────────────────── -->
     <div id="aiOptimizeSection" class="card" style="display:none;">
-      <div class="card-header" style="background: linear-gradient(135deg, #1a3a5c, #2c5f8a);">
+      <div class="card-header" style="background: linear-gradient(135deg, var(--blue), var(--blue-mid));">
         🔀 Seating Optimisation
       </div>
       <div class="card-body">
-        <p style="font-size:13px; color:#555; margin-bottom:14px;">
+        <p style="font-size:13px; color: var(--gray-600); margin-bottom:14px;">
           Optimise seating to assign students across alternate columns — reducing the risk of copying. When multiple modules share the venue, students are interleaved between modules.
         </p>
         <div id="aiCoExamsList" style="margin-bottom:14px;"></div>
@@ -196,7 +228,7 @@
 ══════════════════════════════════════════════════════════ -->
 <div class="modal-overlay hidden" id="deleteAllModal">
   <div class="modal">
-    <div class="modal-header" style="background:#c0392b;">
+    <div class="modal-header" style="background: var(--red);">
       <span>⚠️ Delete All Students</span>
       <button class="modal-close" id="closeDeleteAllModal">&times;</button>
     </div>
@@ -220,7 +252,7 @@
       <button class="modal-close" id="closeEditSeatModal">&times;</button>
     </div>
     <div class="modal-body">
-      <p style="font-size:13px; color:#555; margin-bottom:16px;">
+      <p style="font-size:13px; color: var(--gray-600); margin-bottom:16px;">
         Student: <strong id="editSeatStudentName"></strong><br>
         ID: <span id="editSeatStudentId" style="font-family:monospace;"></span>
       </p>
@@ -228,7 +260,7 @@
         <label for="editSeatInput">New Seat <span class="label-hint">e.g. A3, B7</span></label>
         <input type="text" id="editSeatInput" placeholder="e.g. A3" maxlength="10" autocomplete="off">
       </div>
-      <div id="editSeatError" style="display:none; color:#c0392b; font-size:12px; margin-top:6px;"></div>
+      <div id="editSeatError" style="display:none; color: var(--red); font-size:12px; margin-top:6px;"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" id="cancelEditSeatBtn">Cancel</button>

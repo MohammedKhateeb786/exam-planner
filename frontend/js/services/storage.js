@@ -39,7 +39,8 @@ const _CLASSROOMS_RAW = [
   {"id":"Lab_07","name":"Lab 07","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
   {"id":"Lab_08","name":"Lab 08","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
   {"id":"F101","name":"F101","columns":["A","B","C","D","E","F","G"],"rows":[1,2,3,4,5,6]},
-  {"id":"MSTeam","name":"MSTeam","columns":[],"rows":[]}
+  {"id":"MSTeam","name":"MSTeam","columns":[],"rows":[]},
+  {"id":"Aerodynamics_Workshop","name":"Aerodynamics Workshop","columns":[],"rows":[]}
 ];
 
 // ── Helpers ───────────────────────────────────────────────
@@ -447,6 +448,41 @@ function saveStudents(examId, students) {
   return exam;
 }
 
+// Append new students, deduping by studentId. Existing seat assignments are
+// preserved untouched — new students are added with seatAssigned=null and
+// only get seats when the user clicks Optimise Seating (which re-runs the
+// alternate-column assignment over the full list).
+function addStudents(examId, students) {
+  const exams = getExams();
+  const idx   = exams.findIndex(e => e.id === examId);
+  if (idx === -1) return null;
+  const exam  = exams[idx];
+  const existing = exam.students || [];
+  const existingIds = new Set(existing.map(s => s.studentId));
+
+  const fresh = [];
+  let skipped = 0;
+  for (const s of students) {
+    if (existingIds.has(s.studentId)) { skipped++; continue; }
+    existingIds.add(s.studentId);
+    fresh.push({
+      studentId:    s.studentId,
+      studentName:  s.studentName,
+      seatAssigned: null,
+      venueId:      null
+    });
+  }
+
+  if (fresh.length === 0) {
+    return { exam, addedCount: 0, skippedCount: skipped };
+  }
+
+  exam.students = [...existing, ...fresh];
+  exams[idx] = exam;
+  _saveExams(exams);
+  return { exam, addedCount: fresh.length, skippedCount: skipped };
+}
+
 function updateSeat(examId, studentId, newSeat) {
   const exams = getExams();
   const idx   = exams.findIndex(e => e.id === examId);
@@ -495,11 +531,32 @@ function clearStudents(examId) {
   return exams[idx];
 }
 
+// Toggle the attendance-warning flag on a single student.
+// The student keeps their seat assignment — the flag only changes how the
+// student is rendered: the attendance sheet shows "Attendance Warning" in
+// the signature column (red), and the seating plan filters them out.
+function toggleAttendanceWarning(examId, studentId) {
+  const exams = getExams();
+  const idx   = exams.findIndex(e => e.id === examId);
+  if (idx === -1) return { error: 'Exam not found' };
+  const exam  = exams[idx];
+  const si    = exam.students.findIndex(s => s.studentId === studentId);
+  if (si === -1) return { error: 'Student not found' };
+
+  exam.students[si] = {
+    ...exam.students[si],
+    attendanceWarning: !exam.students[si].attendanceWarning
+  };
+  exams[idx] = exam;
+  _saveExams(exams);
+  return exam;
+}
+
 // ── Seating optimisation ──────────────────────────────────
 // Venues whose physical layout already enforces separation (e.g. columns are
 // already A,C,E) — skip the alternate-column stride so all columns are used.
 const _NO_ALTERNATE_VENUES = new Set([
-  'G19','G20','G21','G22','G23','G24','G25','G26','MSTeam'
+  'G19','G20','G21','G22','G23','G24','G25','G26','MSTeam','Aerodynamics_Workshop'
 ]);
 
 function optimizeSeating(examId) {
@@ -516,6 +573,28 @@ function optimizeSeating(examId) {
   const examIndexMap = new Map(exams.map((ex, i) => [ex.id, i]));
   const validVenueIds = venueIds.filter(id => classroomMap.has(id));
   if (validVenueIds.length === 0) return { error: 'Venue not found' };
+
+  // Per-venue set of seats locked by other exams that overlap this exam's
+  // time window but are NOT co-exams (different start/end). Co-exams are
+  // re-distributed together below; non-co-exam overlaps must be respected
+  // so optimize never overwrites their existing seat assignments.
+  const blockedByVenue = new Map();
+  for (const e of exams) {
+    if (e.id === exam.id) continue;
+    if (e.date !== exam.date) continue;
+    const sameSlot = e.startTime === exam.startTime && e.endTime === exam.endTime;
+    if (sameSlot) continue; // handled by the co-exam interleaving path
+    // String compare works for HH:MM. Half-open overlap on the same date.
+    const overlaps = e.startTime < exam.endTime && exam.startTime < e.endTime;
+    if (!overlaps) continue;
+    for (const s of e.students) {
+      if (!s.seatAssigned) continue;
+      const seatVenueId = s.venueId || e.venueId || null;
+      if (!seatVenueId || !validVenueIds.includes(seatVenueId)) continue;
+      if (!blockedByVenue.has(seatVenueId)) blockedByVenue.set(seatVenueId, new Set());
+      blockedByVenue.get(seatVenueId).add(s.seatAssigned);
+    }
+  }
 
   // Collect ALL students from this module (merges program-split entries).
   // Sort alphabetically by last name — venue assignment is redone from scratch
@@ -581,10 +660,13 @@ function optimizeSeating(examId) {
     const queues = allQueues.sort((a, b) => b.length - a.length);
     if (queues.length === 0) continue;
 
+    const blocked      = blockedByVenue.get(venueId) || new Set();
     const totalInVenue = queues.reduce((s, q) => s + q.length, 0);
-    const allSeats     = _generateAllSeats(classroom);
+    const allSeatsRaw  = _generateAllSeats(classroom);
+    const allSeats     = allSeatsRaw.filter(s => !blocked.has(s));
     if (totalInVenue > allSeats.length) {
-      venueErrors.push(`${classroom.name}: ${totalInVenue} students, ${allSeats.length} seats`);
+      const blockedNote = blocked.size ? ` (${blocked.size} blocked by overlapping exam)` : '';
+      venueErrors.push(`${classroom.name}: ${totalInVenue} students, ${allSeats.length} seats${blockedNote}`);
       continue;
     }
 
@@ -608,11 +690,15 @@ function optimizeSeating(examId) {
     };
 
     // Build all seats for given columns, all rows in order.
+    // Skip seats blocked by overlapping non-co-exams in this venue.
     const buildAllSeats = (cols) => {
       const seats = [];
       for (const col of cols) {
         const rows = classroom.columnRows ? classroom.columnRows[col] : classroom.rows;
-        for (const row of rows) seats.push(`${col}${row}`);
+        for (const row of rows) {
+          const seat = `${col}${row}`;
+          if (!blocked.has(seat)) seats.push(seat);
+        }
       }
       return seats;
     };
@@ -664,7 +750,11 @@ function optimizeSeating(examId) {
 
       // Modules beyond index 3: fill any remaining unseated slots.
       if (queues.length > 4) {
-        const used      = new Set(allAssignments.map(a => a.seat));
+        // Scope `used` to THIS venue only — same seat string in another venue
+        // is a different physical seat and must not be excluded here.
+        const used      = new Set(
+          allAssignments.filter(a => a.venueId === venueId).map(a => a.seat)
+        );
         const remaining = allSeats.filter(s => !used.has(s));
         for (let qi = 4; qi < queues.length; qi++) assignSeats(qi, remaining);
       }

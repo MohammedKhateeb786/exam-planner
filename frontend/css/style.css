@@ -445,6 +445,18 @@ td:last-child { white-space: nowrap; }
 .pill-red   { background: var(--red-light);  color: var(--red);  }
 .pill-gray  { background: var(--gray-200);   color: var(--gray-600); }
 .pill-green { background: #d4edda; color: #155724; }
+.pill-warn  { background: #f8d7da; color: #842029; border: 1px solid #f1aeb5; }
+
+/* ── Attendance Warning row + button ──────────────────────── */
+tr.row-warn td       { background: #fdecec !important; }
+tr.row-warn:hover td { background: #fbdada !important; }
+
+.btn-warn {
+  background: #f8d7da;
+  color: #842029;
+  border: 1px solid #e3a2a8;
+}
+.btn-warn:hover:not(:disabled) { background: #f1c0c4; color: #642127; }
 
 /* ── Exam Info Block ────────────────────────────────────── */
 .exam-info-grid {
@@ -758,7 +770,10 @@ select, textarea {
 [data-theme='dark'] .day-group-name,
 [data-theme='dark'] .ai-result-title,
 [data-theme='dark'] .print-option-title,
-[data-theme='dark'] tr.venue-subgroup-row td { color: #ffffff; }
+[data-theme='dark'] tr.venue-subgroup-row td,
+[data-theme='dark'] .module-code-cell { color: #ffffff; }
+
+.module-code-cell { color: #1a3a5c; }
 
 /* Input/select text and venue checklist items */
 [data-theme='dark'] .filter-input,

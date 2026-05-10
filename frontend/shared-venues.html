@@ -14,32 +14,32 @@
       align-items: center;
       justify-content: space-between;
       padding: 14px 28px;
-      background: #fff;
-      border-bottom: 1px dashed #e9ecef;
+      background: var(--white);
+      border-bottom: 1px dashed var(--divider);
       gap: 12px;
     }
-    .page-bar-info { font-size: 12px; color: #888; }
+    .page-bar-info { font-size: 12px; color: var(--gray-600); }
 
     /* ── Content wrapper ── */
     .venues-content { padding: 28px 28px 60px; }
 
     /* ── Table card ── */
     .venues-card {
-      background: #fff;
+      background: var(--white);
       border-radius: 5px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02), 0 4px 6px rgba(0,0,0,0.05);
+      box-shadow: var(--shadow);
       overflow: hidden;
-      border: 1px solid #d6e4f0;
+      border: 1px solid var(--blue-light);
       transition: box-shadow 0.2s ease, transform 0.2s ease;
     }
     .venues-card:hover {
-      box-shadow: 0 3px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.08);
+      box-shadow: var(--shadow-lift);
       transform: translateY(-2px);
     }
 
     .venues-card-header {
-      background: #1a3a5c;
-      color: #fff;
+      background: var(--blue);
+      color: var(--white);
       padding: 13px 18px;
       font-family: 'Lora', Georgia, serif;
       font-size: 14px;
@@ -55,7 +55,7 @@
       font-family: 'Inter', system-ui, sans-serif;
     }
 
-    .venues-table thead tr { background: #2c5f8a; color: #fff; }
+    .venues-table thead tr { background: var(--blue-mid); color: var(--white); }
 
     .venues-table th {
       padding: 9px 12px;
@@ -64,27 +64,27 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
       text-align: left;
-      border: 1px solid #1a4a72;
+      border: 1px solid var(--blue);
     }
 
     .venues-table td {
       padding: 9px 12px;
-      border: 1px solid #dce8f4;
+      border: 1px solid var(--blue-light);
       vertical-align: middle;
-      color: #1a3a5c;
+      color: var(--blue);
     }
 
     .venues-table .date-cell { font-weight: 700; white-space: nowrap; }
-    .venues-table .day-cell  { font-size: 12px; color: #555; white-space: nowrap; }
+    .venues-table .day-cell  { font-size: 12px; color: var(--gray-600); white-space: nowrap; }
     .venues-table .time-cell { white-space: nowrap; font-size: 12px; }
     .venues-table .venue-cell { font-weight: 600; }
 
     /* Venue pill tags */
     .venue-tag {
       display: inline-block;
-      background: #dce8f4;
-      color: #1a3a5c;
-      border: 1px solid #b5cfe8;
+      background: var(--blue-light);
+      color: var(--blue);
+      border: 1px solid var(--blue-mid);
       border-radius: 4px;
       padding: 2px 7px;
       font-size: 11.5px;
@@ -109,7 +109,7 @@
     .band-3 { background: #f2fbf4; }
 
     /* ── Empty state ── */
-    .venues-empty { text-align: center; padding: 60px 20px; color: #888; font-size: 14px; }
+    .venues-empty { text-align: center; padding: 60px 20px; color: var(--gray-600); font-size: 14px; }
     .venues-empty-icon { font-size: 40px; margin-bottom: 12px; }
 
     /* ── Buttons ── */
@@ -120,7 +120,7 @@
       gap: 6px;
       padding: 8px 16px;
       background: #1e6e3c;
-      color: #fff;
+      color: var(--white);
       border: none;
       border-radius: 5px;
       font-size: 13px;
@@ -134,8 +134,8 @@
       align-items: center;
       gap: 6px;
       padding: 8px 16px;
-      background: #1a3a5c;
-      color: #fff;
+      background: var(--blue);
+      color: var(--white);
       border: none;
       border-radius: 5px;
       font-size: 13px;
@@ -143,7 +143,7 @@
       cursor: pointer;
       transition: background 0.15s;
     }
-    .btn-pdf:hover { background: #2c5f8a; }
+    .btn-pdf:hover { background: var(--blue-mid); }
 
     /* ════════════════════════════════════════════════════════
        PRINT STYLES — A4 Portrait
@@ -223,6 +223,9 @@
     <a href="schedule-invigilators.html" class="sidebar-link">
       <span class="nav-icon">👁️</span> Schedule (with Invigilators)
     </a>
+    <a href="invigilator-report.html" class="sidebar-link">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
     <a href="shared-modules.html" class="sidebar-link">
       <span class="nav-icon">🔗</span> Shared Modules
     </a>
@@ -231,6 +234,9 @@
     </a>
     <a href="venue-details.html" class="sidebar-link">
       <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
     </a>
     <a href="student-data.html" class="sidebar-link">
       <span class="nav-icon">👤</span> Student Data
@@ -288,6 +294,9 @@
       <button class="btn-pdf" id="downloadPdfBtn">
         🖨️ Download as PDF
       </button>
+      <button class="btn-pdf" id="savePdfBtn">
+        💾 Save as PDF
+      </button>
     </div>
   </div>
 
@@ -323,7 +332,18 @@
 <!-- SheetJS for Excel export -->
 <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
 <script src="js/services/storage.js"></script>
+<script src="js/services/save-pdf.js"></script>
 <script src="js/components/shared-venues.js"></script>
 <script src="js/components/confetti-handler.js"></script>
+
+<script>
+  document.getElementById('savePdfBtn').addEventListener('click', (e) => {
+    savePagePdf({
+      page: 'shared-venues.html',
+      filename: `shared-venues-${new Date().toISOString().slice(0, 10)}`,
+      button: e.currentTarget
+    });
+  });
+</script>
 </body>
 </html>

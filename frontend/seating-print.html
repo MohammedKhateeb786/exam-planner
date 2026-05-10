@@ -74,6 +74,7 @@
 
 <div class="screen-controls no-print">
   <button class="screen-btn screen-btn-primary" onclick="window.print()">&#128438; Print / Save as PDF</button>
+  <button class="screen-btn screen-btn-primary" id="savePdfBtn">&#128190; Save as PDF</button>
   <button class="screen-btn screen-btn-ghost" onclick="window.close()">&#8592; Close</button>
 </div>
 
@@ -83,7 +84,18 @@
 </div>
 
 <script src="js/services/storage.js"></script>
+<script src="js/services/save-pdf.js"></script>
 <script>
+  document.getElementById('savePdfBtn').addEventListener('click', (e) => {
+    const params = new URLSearchParams(window.location.search);
+    const examId = params.get('examId') || 'exam';
+    savePagePdf({
+      page: 'seating-print.html',
+      filename: `seating-${examId}-${new Date().toISOString().slice(0, 10)}`,
+      button: e.currentTarget
+    });
+  });
+
   function escHtml(str) {
     return String(str || '').replace(/[&<>"']/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -118,8 +130,8 @@
     });
   }
 
-  const FIRST_PAGE_ROWS = 15; // first page: 15 students (header takes space)
-  const ROWS_PER_PAGE   = 25; // subsequent pages: 25 students
+  const FIRST_PAGE_ROWS = 20; // first page: 20 students
+  const ROWS_PER_PAGE   = 20; // subsequent pages: 20 students
 
   function buildSeatingPage(exam, classroom, students, pageNum, totalPages, startIdx, rowsThisPage) {
     const isFirst = pageNum === 1;
@@ -221,9 +233,10 @@
       let pagesHtml = '';
       for (const venueId of venueIds) {
         const venueClassroom = classrooms.find(c => c.id === venueId);
+        const seatableStudents = (exam.students || []).filter(s => !s.attendanceWarning);
         const venueStudents  = venueIds.length > 1
-          ? exam.students.filter(s => s.venueId === venueId)
-          : exam.students;
+          ? seatableStudents.filter(s => s.venueId === venueId)
+          : seatableStudents;
         const sorted = sortBySeat(venueStudents);
         if (sorted.length === 0) continue;
         const remaining  = Math.max(0, sorted.length - FIRST_PAGE_ROWS);

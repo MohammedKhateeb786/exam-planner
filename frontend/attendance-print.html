@@ -74,6 +74,7 @@
 
 <div class="screen-controls no-print">
   <button class="screen-btn screen-btn-primary" onclick="window.print()">&#128438; Print / Save as PDF</button>
+  <button class="screen-btn screen-btn-primary" id="savePdfBtn">&#128190; Save as PDF</button>
   <button class="screen-btn screen-btn-ghost" onclick="window.close()">&#8592; Close</button>
 </div>
 
@@ -83,7 +84,18 @@
 </div>
 
 <script src="js/services/storage.js"></script>
+<script src="js/services/save-pdf.js"></script>
 <script>
+  document.getElementById('savePdfBtn').addEventListener('click', (e) => {
+    const params = new URLSearchParams(window.location.search);
+    const examId = params.get('examId') || 'exam';
+    savePagePdf({
+      page: 'attendance-print.html',
+      filename: `attendance-${examId}-${new Date().toISOString().slice(0, 10)}`,
+      button: e.currentTarget
+    });
+  });
+
   function escHtml(str) {
     return String(str || '').replace(/[&<>"']/g, c => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -142,6 +154,10 @@
 
     let infoBlockHtml = '';
     if (isFirst) {
+      const warnedCount = students.filter(s => s.attendanceWarning).length;
+      const totalLabel = warnedCount > 0
+        ? `<strong>${students.length}</strong> <span style="color:#c0392b; font-weight:600;">(${warnedCount} attendance warning)</span>`
+        : `<strong>${students.length}</strong>`;
       infoBlockHtml = `
         <div class="print-info-row">
           <div class="print-info-block">
@@ -153,7 +169,7 @@
               <tr><td>Venue:</td><td>${escHtml(classroom ? classroom.name : exam.venueId)}</td></tr>
               <tr><td>Instructor:</td><td>${escHtml(exam.instructorName)}</td></tr>
               <tr><td>Timings:</td><td>${escHtml(formatTime(exam.startTime))} — ${escHtml(formatTime(exam.endTime))}</td></tr>
-              <tr><td>Total Students:</td><td><strong>${students.length}</strong></td></tr>
+              <tr><td>Total Students:</td><td>${totalLabel}</td></tr>
             </table>
           </div>
           <div class="print-info-block">
@@ -184,14 +200,19 @@
     }
 
     const pageStudents = students.slice(startIdx, startIdx + rowsThisPage);
-    const rowsHtml = pageStudents.map((s, i) => `
-      <tr>
+    const rowsHtml = pageStudents.map((s, i) => {
+      const sigCell = s.attendanceWarning
+        ? `<td class="col-sig sig-warn">Attendance Warning</td>`
+        : `<td class="col-sig">&nbsp;</td>`;
+      return `
+      <tr${s.attendanceWarning ? ' class="row-warn"' : ''}>
         <td class="col-no">${startIdx + i + 1}</td>
         <td class="col-id">${escHtml(s.studentId)}</td>
         <td class="col-name">${escHtml(s.studentName)}</td>
         <td class="col-seat" style="font-weight:bold; color:#1a3a5c;">${escHtml(s.seatAssigned || '—')}</td>
-        <td class="col-sig">&nbsp;</td>
-      </tr>`).join('');
+        ${sigCell}
+      </tr>`;
+    }).join('');
 
     const tableHtml = `
       <table class="print-student-table">

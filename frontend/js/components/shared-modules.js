@@ -87,6 +87,7 @@ function mergeSharedModules(exams) {
         endTime:       exam.endTime,
         venueIdSet:    new Set(),
         instructorSet: new Set(),
+        invigilatorSet: new Set(),
       });
     }
 
@@ -100,6 +101,17 @@ function mergeSharedModules(exams) {
     // Collect all instructor names
     if (exam.instructorName && exam.instructorName.trim()) {
       entry.instructorSet.add(exam.instructorName.trim());
+    }
+
+    // Collect all invigilator names
+    if (exam.invigilatorName && exam.invigilatorName.trim()) {
+      entry.invigilatorSet.add(exam.invigilatorName.trim());
+    }
+    if (Array.isArray(exam.invigilators)) {
+      exam.invigilators.forEach(inv => {
+        const name = typeof inv === 'string' ? inv : (inv && inv.name);
+        if (name && name.trim()) entry.invigilatorSet.add(name.trim());
+      });
     }
   });
 
@@ -141,6 +153,7 @@ function renderTable() {
     }).join(', ') || '—';
 
     const instructors = [...entry.instructorSet].join(', ') || '—';
+    const invigilators = [...entry.invigilatorSet].join(', ') || '—';
     const timing      = `${escHtml(formatTime(entry.startTime))} &ndash; ${escHtml(formatTime(entry.endTime))}`;
     const module      = entry.moduleCode !== entry.moduleName
       ? `<strong>${escHtml(entry.moduleCode)}</strong> &mdash; ${escHtml(entry.moduleName)}`
@@ -154,6 +167,7 @@ function renderTable() {
         <td class="venue-cell">${escHtml(venues)}</td>
         <td class="timing-cell">${timing}</td>
         <td class="instructor-cell">${escHtml(instructors)}</td>
+        <td class="instructor-cell">${escHtml(invigilators)}</td>
       </tr>`;
   });
 
@@ -171,13 +185,14 @@ document.getElementById('downloadCsvBtn').addEventListener('click', () => {
       : s;
   };
 
-  const headers = ['Date', 'Day', 'Module Code', 'Module Name', 'Venue', 'Start Time', 'End Time', 'Instructor'];
+  const headers = ['Date', 'Day', 'Module Code', 'Module Name', 'Venue', 'Start Time', 'End Time', 'Instructor', 'Invigilator'];
   const rows = merged.map(entry => {
     const venues = [...entry.venueIdSet].map(id => {
       const room = classroomMap.get(id);
       return room ? room.name : id;
     }).join('; ');
     const instructors = [...entry.instructorSet].join('; ');
+    const invigilators = [...entry.invigilatorSet].join('; ');
     return [
       formatDate(entry.date),
       getDayName(entry.date),
@@ -187,6 +202,7 @@ document.getElementById('downloadCsvBtn').addEventListener('click', () => {
       formatTime(entry.startTime),
       formatTime(entry.endTime),
       instructors || '',
+      invigilators || '',
     ].map(csvEscape).join(',');
   });
 

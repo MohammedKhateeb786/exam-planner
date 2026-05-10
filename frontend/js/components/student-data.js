@@ -69,18 +69,22 @@ function searchStudent(rawId) {
   });
 
   const rowsHtml = matches.map(({ exam, student }) => {
-    const venue = venueName(student.venueId || exam.venueId);
-    const seat  = student.seatAssigned || '—';
+    const flagged = !!student.attendanceWarning;
+    const venue = escHtml(venueName(student.venueId || exam.venueId));
+    const seatStr = escHtml(student.seatAssigned || '—');
+    const seatCell = flagged
+      ? `${seatStr} <span class="pill pill-warn" style="margin-left:6px;">⚠️ Attendance Warning</span>`
+      : seatStr;
     return `
-      <tr>
+      <tr${flagged ? ' class="row-warn"' : ''}>
         <td class="col-code">${escHtml(exam.moduleCode)}</td>
         <td>${escHtml(exam.moduleName)}</td>
         <td><span class="badge-exam-type">${escHtml(exam.examName)}</span></td>
         <td>${escHtml(exam.instructorName)}</td>
         <td class="col-date">${escHtml(formatDate(exam.date))}</td>
         <td class="col-time">${escHtml(formatTime(exam.startTime))} &ndash; ${escHtml(formatTime(exam.endTime))}</td>
-        <td class="col-venue">${escHtml(venue)}</td>
-        <td class="col-seat">${escHtml(seat)}</td>
+        <td class="col-venue">${venue}</td>
+        <td class="col-seat">${seatCell}</td>
       </tr>`;
   }).join('');
 

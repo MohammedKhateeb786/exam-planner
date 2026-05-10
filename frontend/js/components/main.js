@@ -17,6 +17,11 @@ function debounce(fn, ms) {
   return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms); };
 }
 
+function isProjectPresentation(exam) {
+  const progs = Array.isArray(exam.programs) && exam.programs.length ? exam.programs : (exam.program ? [exam.program] : []);
+  return progs.some(p => String(p).trim().toLowerCase() === 'project presentation');
+}
+
 // ── DOM Refs ─────────────────────────────────────────────
 const examForm          = document.getElementById('examForm');
 const submitExamBtn     = document.getElementById('submitExamBtn');
@@ -264,7 +269,7 @@ function renderExamList() {
         const studentCount = (exam.students || []).length;
         tbodyHtml += `
           <tr>
-            <td><strong style="color:#1a3a5c;">${escHtml(exam.moduleCode)}</strong></td>
+            <td><strong class="module-code-cell">${escHtml(exam.moduleCode)}</strong></td>
             <td>${escHtml(exam.moduleName)}</td>
             <td>${getProgramDisplay(exam).length ? getProgramDisplay(exam).map(p => `<span class="pill pill-blue">${escHtml(p)}</span>`).join(' ') : '<span class="pill pill-gray">—</span>'}</td>
             <td><span class="pill ${typeClass}">${escHtml(exam.examName)}</span></td>
@@ -534,7 +539,7 @@ window.openEditExam    = openEditExam;
 
   // Reload table whenever data is refreshed from file
   window.addEventListener('examsUpdated', () => {
-    allExams = getExams();
+    allExams = getExams().filter(e => !isProjectPresentation(e));
     renderExamList();
   });
 
@@ -545,6 +550,6 @@ window.openEditExam    = openEditExam;
   });
 
   loadClassrooms();
-  allExams = getExams();
+  allExams = getExams().filter(e => !isProjectPresentation(e));
   renderExamList();
 })();

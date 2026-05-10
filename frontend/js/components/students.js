@@ -31,7 +31,16 @@ const previewCard       = document.getElementById('previewCard');
 const previewCount      = document.getElementById('previewCount');
 const previewTableBody  = document.getElementById('previewTableBody');
 const saveStudentsBtn   = document.getElementById('saveStudentsBtn');
+const addStudentsBtn    = document.getElementById('addStudentsBtn');
 const cancelPreviewBtn  = document.getElementById('cancelPreviewBtn');
+const saveModeHint      = document.getElementById('saveModeHint');
+
+const replaceConfirmModal     = document.getElementById('replaceConfirmModal');
+const closeReplaceConfirmModal= document.getElementById('closeReplaceConfirmModal');
+const cancelReplaceConfirmBtn = document.getElementById('cancelReplaceConfirmBtn');
+const confirmReplaceBtn       = document.getElementById('confirmReplaceBtn');
+const replaceExistingCount    = document.getElementById('replaceExistingCount');
+const replaceNewCount         = document.getElementById('replaceNewCount');
 
 const studentCountBadge   = document.getElementById('studentCount');
 const studentListCont     = document.getElementById('studentListContainer');
@@ -216,7 +225,10 @@ function renderCoExamsInfo() {
 // ── Student List Render ───────────────────────────────────
 function renderStudentList() {
   const students = exam.students || [];
-  studentCountBadge.textContent = students.length;
+  const warnedCount = students.filter(s => s.attendanceWarning).length;
+  studentCountBadge.textContent = warnedCount > 0
+    ? `${students.length} (${warnedCount} attendance warning)`
+    : students.length;
   deleteAllStudentsBtn.style.display = students.length > 0 ? 'inline-flex' : 'none';
 
   if (students.length === 0) {
@@ -229,21 +241,40 @@ function renderStudentList() {
     return;
   }
 
-  const rows = students.map((s, i) => `
-    <tr>
+  const rows = students.map((s, i) => {
+    const flagged = !!s.attendanceWarning;
+    const seatHtml = `<span style="font-weight:bold; color:#1a3a5c;">${s.seatAssigned || '—'}</span>`;
+    const warnBadge = flagged ? ' <span class="pill pill-warn" style="margin-left:6px;">⚠️ Attendance Warning</span>' : '';
+    const toggleLabel = flagged ? '✓ Clear Warning' : '🚫 Mark Warning';
+    const toggleClass = flagged ? 'btn-outline' : 'btn-warn';
+    // Use data-* attributes + a delegated click handler instead of inline
+    // onclick so student names containing apostrophes / quotes don't break
+    // the JS string literal (e.g. "Moh'd Hussein").
+    const sid  = escHtml(s.studentId);
+    const sname= escHtml(s.studentName);
+    const seat = escHtml(s.seatAssigned || '');
+    return `
+    <tr${flagged ? ' class="row-warn"' : ''}>
       <td>${i + 1}</td>
-      <td>${escHtml(s.studentId)}</td>
-      <td>${escHtml(s.studentName)}</td>
-      <td style="font-weight:bold; color:#1a3a5c;">${s.seatAssigned || '—'}</td>
+      <td>${sid}</td>
+      <td>${sname}${warnBadge}</td>
+      <td>${seatHtml}</td>
       <td>
-        <button class="btn btn-sm btn-outline" onclick="openEditSeat('${escHtml(s.studentId)}', '${escHtml(s.studentName)}', '${escHtml(s.seatAssigned || '')}')">
+        <button class="btn btn-sm btn-outline" data-action="edit-seat"
+                data-student-id="${sid}" data-student-name="${sname}" data-seat="${seat}">
           ✏️ Edit Seat
         </button>
-        <button class="btn btn-sm btn-red" onclick="removeStudentClick('${escHtml(s.studentId)}')">
+        <button class="btn btn-sm ${toggleClass}" data-action="toggle-warning"
+                data-student-id="${sid}">
+          ${toggleLabel}
+        </button>
+        <button class="btn btn-sm btn-red" data-action="remove-student"
+                data-student-id="${sid}">
           🗑️ Remove
         </button>
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 
   studentListCont.innerHTML = `
     <div class="table-wrapper">
@@ -261,6 +292,22 @@ function renderStudentList() {
       </table>
     </div>`;
 }
+
+// Delegated click handler for the student row buttons. Reads values from
+// data-* attributes so names with apostrophes/quotes can't break parsing.
+studentListCont.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-action]');
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const sid    = btn.dataset.studentId;
+  if (action === 'edit-seat') {
+    openEditSeat(sid, btn.dataset.studentName || '', btn.dataset.seat || '');
+  } else if (action === 'toggle-warning') {
+    toggleWarningClick(sid);
+  } else if (action === 'remove-student') {
+    removeStudentClick(sid);
+  }
+});
 
 // ── Parse Student Data ────────────────────────────────────
 parseBtn.addEventListener('click', () => {
@@ -318,6 +365,7 @@ parseBtn.addEventListener('click', () => {
     </tr>` : '');
 
   previewCard.style.display = 'block';
+  updatePreviewButtons();
   previewCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   if (errors.length > 0) {
@@ -326,6 +374,27 @@ parseBtn.addEventListener('click', () => {
     showToast(`${parsedStudents.length} student(s) ready for import`, 'success');
   }
 });
+
+// Show "Add to Existing" only when the exam already has students.
+// In that case, "Save" becomes the destructive replace path.
+function updatePreviewButtons() {
+  const hasExisting = (exam?.students?.length || 0) > 0;
+  if (hasExisting) {
+    addStudentsBtn.style.display = 'inline-flex';
+    saveStudentsBtn.innerHTML    = '🔄 Replace All & Reassign Seats';
+    saveStudentsBtn.classList.remove('btn-primary');
+    saveStudentsBtn.classList.add('btn-red');
+    saveModeHint.textContent =
+      'Tip: "Add to Existing List" appends new students and skips duplicates. ' +
+      '"Replace All" wipes the current list (and seat assignments) before importing.';
+  } else {
+    addStudentsBtn.style.display = 'none';
+    saveStudentsBtn.innerHTML    = '💾 Save Students & Assign Seats';
+    saveStudentsBtn.classList.remove('btn-red');
+    saveStudentsBtn.classList.add('btn-primary');
+    saveModeHint.textContent = '';
+  }
+}
 
 clearPasteBtn.addEventListener('click', () => {
   studentPaste.value = '';
@@ -338,14 +407,31 @@ cancelPreviewBtn.addEventListener('click', () => {
   parsedStudents = [];
 });
 
-// ── Save Students ─────────────────────────────────────────
+// ── Save / Replace Students ───────────────────────────────
+// When the exam has existing students, this button replaces the whole list.
+// We gate that behind a confirmation modal. When the list is empty, behaves
+// as a normal save.
 saveStudentsBtn.addEventListener('click', () => {
   if (parsedStudents.length === 0) {
     showToast('No students to save.', 'warning');
     return;
   }
 
+  const existingCount = exam?.students?.length || 0;
+  if (existingCount > 0) {
+    replaceExistingCount.textContent = existingCount;
+    replaceNewCount.textContent      = parsedStudents.length;
+    replaceConfirmModal.classList.remove('hidden');
+    return;
+  }
+
+  performReplaceSave();
+});
+
+function performReplaceSave() {
   saveStudentsBtn.disabled = true;
+  if (addStudentsBtn) addStudentsBtn.disabled = true;
+  const originalLabel = saveStudentsBtn.innerHTML;
   saveStudentsBtn.innerHTML = '<span class="spinner"></span> Saving & Assigning Seats…';
 
   try {
@@ -363,7 +449,56 @@ saveStudentsBtn.addEventListener('click', () => {
     showToast('Error: ' + err.message, 'error');
   } finally {
     saveStudentsBtn.disabled = false;
-    saveStudentsBtn.innerHTML = '💾 Save Students & Assign Seats';
+    if (addStudentsBtn) addStudentsBtn.disabled = false;
+    saveStudentsBtn.innerHTML = originalLabel;
+  }
+}
+
+// Replace-confirm modal wiring
+closeReplaceConfirmModal.addEventListener('click', () => replaceConfirmModal.classList.add('hidden'));
+cancelReplaceConfirmBtn .addEventListener('click', () => replaceConfirmModal.classList.add('hidden'));
+replaceConfirmModal     .addEventListener('click', e => { if (e.target === replaceConfirmModal) replaceConfirmModal.classList.add('hidden'); });
+confirmReplaceBtn.addEventListener('click', () => {
+  replaceConfirmModal.classList.add('hidden');
+  performReplaceSave();
+});
+
+// ── Add Students (append + dedupe) ────────────────────────
+addStudentsBtn.addEventListener('click', () => {
+  if (parsedStudents.length === 0) {
+    showToast('No students to add.', 'warning');
+    return;
+  }
+
+  addStudentsBtn.disabled  = true;
+  saveStudentsBtn.disabled = true;
+  const originalLabel = addStudentsBtn.innerHTML;
+  addStudentsBtn.innerHTML = '<span class="spinner"></span> Adding & Reassigning…';
+
+  try {
+    const result = addStudents(examId, parsedStudents);
+    if (!result) throw new Error('Failed to add students');
+
+    exam = result.exam;
+    parsedStudents = [];
+    studentPaste.value = '';
+    previewCard.style.display = 'none';
+
+    if (result.addedCount === 0) {
+      showToast(`No new students added — all ${result.skippedCount} were duplicates.`, 'warning');
+    } else if (result.skippedCount > 0) {
+      showToast(`✓ Added ${result.addedCount} student(s); skipped ${result.skippedCount} duplicate(s). Click Optimise to re-balance seats.`, 'success', 5000);
+    } else {
+      showToast(`✓ Added ${result.addedCount} student(s). Click Optimise to re-balance seats.`, 'success', 5000);
+    }
+    studentListCont.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  } finally {
+    addStudentsBtn.disabled  = false;
+    saveStudentsBtn.disabled = false;
+    addStudentsBtn.innerHTML = originalLabel;
   }
 });
 
@@ -382,7 +517,26 @@ function removeStudentClick(studentId) {
   }
 }
 
-window.removeStudentClick = removeStudentClick;
+// ── Toggle Attendance Warning ─────────────────────────────
+function toggleWarningClick(studentId) {
+  const student = (exam.students || []).find(s => s.studentId === studentId);
+  if (!student) return;
+  const willFlag = !student.attendanceWarning;
+  const promptMsg = willFlag
+    ? `Mark ${student.studentName} as Attendance Warning?\n\nThe student keeps their seat assignment. On the attendance sheet, the signature column will display "Attendance Warning" (red). The student will be removed from the seating plan print.`
+    : `Clear the Attendance Warning for ${student.studentName}?\n\nThe student will appear normally on the attendance sheet and the seating plan again.`;
+  if (!confirm(promptMsg)) return;
+
+  try {
+    const result = toggleAttendanceWarning(examId, studentId);
+    if (result && result.error) throw new Error(result.error);
+    showToast(willFlag
+      ? `${student.studentName} marked as Attendance Warning`
+      : `Warning cleared for ${student.studentName}`, 'success');
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+}
 
 // ── Edit Seat ─────────────────────────────────────────────
 let editSeatStudentId = null;
@@ -451,7 +605,6 @@ saveEditSeatBtn.addEventListener('click', () => {
   }
 });
 
-window.openEditSeat = openEditSeat;
 
 // ── Seating Optimisation ──────────────────────────────────
 aiOptimizeBtn.addEventListener('click', () => {

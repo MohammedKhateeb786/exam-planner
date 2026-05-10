@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Invigilator Report — FOE Exam Planner</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <script src="js/services/theme.js"></script>
+  <style>
+    /* ── Filter Bar ── */
+    .report-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 28px;
+      background: var(--white);
+      border-bottom: 1px dashed var(--divider);
+    }
+    .report-filter-bar label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--blue);
+    }
+    .report-filter-bar select,
+    .report-filter-bar input {
+      padding: 6px 12px;
+      border: 1px solid var(--gray-400);
+      border-radius: 5px;
+      font-size: 13px;
+      color: var(--blue);
+      background: var(--white);
+      cursor: pointer;
+      outline: none;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .report-filter-bar select:focus { border-color: var(--blue-mid); }
+    .filter-sep { flex: 1; }
+
+    /* ── Container ── */
+    .report-container {
+      padding: 24px 28px 60px;
+    }
+
+    .report-card {
+      background: var(--white);
+      border-radius: 6px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      border: 1px solid var(--blue-light);
+    }
+
+    .report-card-header {
+      background: var(--blue);
+      color: var(--white);
+      padding: 14px 18px;
+      font-family: 'Lora', Georgia, serif;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.3px;
+    }
+
+    /* ── Report Table ── */
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-family: 'Inter', system-ui, sans-serif;
+      table-layout: fixed;
+    }
+    .report-table colgroup col.col-date        { width: 11%; }
+    .report-table colgroup col.col-day         { width: 9%;  }
+    .report-table colgroup col.col-venue       { width: 11%; }
+    .report-table colgroup col.col-module      { width: 35%; }
+    .report-table colgroup col.col-invigilator { width: 34%; }
+
+    .report-table thead tr {
+      background: var(--blue-mid);
+      color: var(--white);
+    }
+    .report-table th {
+      padding: 9px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      text-align: left;
+      border: 1px solid var(--blue);
+    }
+    .report-table td {
+      padding: 8px 12px;
+      border: 1px solid var(--blue-light);
+      vertical-align: middle;
+      color: var(--blue);
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+      word-break: break-word;
+    }
+    .report-table .date-cell,
+    .report-table .day-cell {
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .report-table .day-cell { font-size: 11px; color: var(--gray-600); }
+    .report-table .venue-cell {
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      background: rgba(122, 173, 214, 0.10);
+    }
+    .report-table .module-cell {
+      white-space: normal;
+      line-height: 1.4;
+    }
+    .report-table .module-cell strong { color: var(--blue); }
+    .report-table .invigilator-cell {
+      color: var(--blue);
+      font-weight: 500;
+      white-space: normal;
+      line-height: 1.45;
+    }
+
+    /* Date band colours */
+    .band-0 { background: #eef4fb; }
+    .band-1 { background: #fff; }
+    .band-2 { background: #fdf6ec; }
+    .band-3 { background: #f2fbf4; }
+
+    /* Empty state */
+    .report-empty {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--gray-600);
+      font-size: 14px;
+    }
+    .report-empty-icon { font-size: 40px; margin-bottom: 12px; }
+
+    .topbar-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* ════════════════════════════════════════════════════════
+       PRINT STYLES — A4 Portrait
+    ════════════════════════════════════════════════════════ */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 12mm; }
+
+      * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+      .sidebar, .topbar, .report-filter-bar,
+      .no-print { display: none !important; }
+
+      .main-content { margin-left: 0 !important; }
+
+      .report-container { padding: 0; }
+
+      .print-header {
+        display: block !important;
+        text-align: center;
+        padding-bottom: 4mm;
+        margin-bottom: 5mm;
+        border-bottom: 2px solid #1a3a5c;
+      }
+      .print-header-title {
+        font-size: 13pt;
+        font-weight: 800;
+        color: #1a3a5c;
+        letter-spacing: 0.2pt;
+        line-height: 1.3;
+      }
+      .print-header-sub {
+        font-size: 9pt;
+        color: #444;
+        margin-top: 2mm;
+        font-weight: 500;
+        letter-spacing: 0.1pt;
+      }
+
+      .report-card {
+        box-shadow: none;
+        border: 1.5px solid #7aadd6;
+        border-radius: 4px;
+      }
+      .report-card-header {
+        background: #1a3a5c !important;
+        color: #fff !important;
+        font-size: 10pt;
+        padding: 7px 12px;
+      }
+
+      .report-table {
+        font-size: 8.5pt;
+        border-collapse: collapse;
+        width: 100%;
+        table-layout: fixed;
+      }
+      .report-table th {
+        font-size: 7.5pt;
+        padding: 4px 6px;
+        letter-spacing: 0.4pt;
+        border: 1px solid #1a4a72;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+      }
+      .report-table td {
+        padding: 4px 6px;
+        border: 1px solid #c0d6ea;
+        line-height: 1.35;
+        word-wrap: break-word;
+        overflow-wrap: break-word;
+        word-break: break-word;
+      }
+      .report-table .module-cell,
+      .report-table .invigilator-cell {
+        white-space: normal !important;
+      }
+      .report-table .date-cell,
+      .report-table .day-cell,
+      .report-table .venue-cell {
+        white-space: nowrap;
+      }
+      .report-table thead { display: table-header-group; }
+      .report-table tr { break-inside: avoid; }
+      .report-table thead tr { background: #2c5f8a !important; }
+
+      .band-0 { background: #eef4fb !important; }
+      .band-1 { background: #ffffff !important; }
+      .band-2 { background: #fdf6ec !important; }
+      .band-3 { background: #f2fbf4 !important; }
+
+      .report-table .venue-cell { background: #e8f0f8 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <img src="assets/EAU_Logo.png" alt="EAU Logo" class="sidebar-logo">
+    <div>
+      <div class="sidebar-uni-name">Emirates Aviation University</div>
+      <div class="sidebar-app-name">FOE Exam Planner</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section-label">Main Menu</div>
+
+  <nav class="sidebar-nav">
+    <a href="index.html" class="sidebar-link">
+      <span class="nav-icon">📋</span> Exam Module Entry
+    </a>
+    <a href="schedule.html" class="sidebar-link">
+      <span class="nav-icon">📅</span> Exam Schedule
+    </a>
+    <a href="schedule-invigilators.html" class="sidebar-link">
+      <span class="nav-icon">👁️</span> Schedule (with Invigilators)
+    </a>
+    <a href="invigilator-report.html" class="sidebar-link active">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
+    <a href="shared-modules.html" class="sidebar-link">
+      <span class="nav-icon">🔗</span> Shared Modules
+    </a>
+    <a href="shared-venues.html" class="sidebar-link">
+      <span class="nav-icon">🏛️</span> Shared Venues
+    </a>
+    <a href="venue-details.html" class="sidebar-link">
+      <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
+    </a>
+    <a href="student-data.html" class="sidebar-link">
+      <span class="nav-icon">👤</span> Student Data
+    </a>
+    <a href="presentation-schedule.html" class="sidebar-link">
+      <span class="nav-icon">🎤</span> Presentation Schedule
+    </a>
+  </nav>
+
+  <div class="sidebar-divider"></div>
+  <div class="sidebar-section-label">Data File</div>
+  <div class="sidebar-file-status">
+    <span class="file-dot" id="fileStatusDot"></span>
+    <span id="fileStatusText" style="font-size:11px; color:rgba(255,255,255,0.5);">Not connected</span>
+  </div>
+  <div class="sidebar-file-btns">
+    <button class="sidebar-file-btn" id="connectFileBtn">📂 Connect exams.json</button>
+    <button class="sidebar-file-btn" id="exportFileBtn">⬇️ Export JSON backup</button>
+  </div>
+
+  <div class="sidebar-icon-bar">
+    <button id="confettiBtn" class="sidebar-icon-btn" title="Celebrate!">🎉</button>
+    <button id="leavesBtn" class="sidebar-icon-btn" title="Autumn Leaves!">🍁</button>
+    <button id="themeBtn" class="sidebar-icon-btn" title="Switch to Dark Mode">🌙</button>
+  </div>
+
+  <div class="sidebar-footer">
+    &copy; 2026 Mohammed Khateeb
+  </div>
+</aside>
+
+<!-- ══════════════════════════════════════════════════════════
+     MAIN CONTENT
+══════════════════════════════════════════════════════════ -->
+<div class="main-content">
+
+  <!-- Top bar -->
+  <div class="topbar no-print">
+    <span class="topbar-title">📝 Invigilator Report</span>
+    <div class="topbar-actions">
+      <button class="btn btn-primary btn-sm" id="downloadPdfBtn">
+        ⬇️ Download as PDF
+      </button>
+      <button class="btn btn-primary btn-sm" id="savePdfBtn" style="margin-left:8px;">
+        💾 Save as PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Print-only header (hidden on screen) -->
+  <div class="print-header" style="display:none;">
+    <div class="print-header-title">Emirates Aviation University — Faculty of Engineering</div>
+    <div class="print-header-sub" id="printHeaderSub"></div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="report-filter-bar no-print">
+    <label>Exam Type:</label>
+    <select id="filterExamType">
+      <option value="">All Types</option>
+      <option value="Midterm">Midterm</option>
+      <option value="Final">Final</option>
+      <option value="Test">Test</option>
+      <option value="Quiz">Quiz</option>
+      <option value="Other">Other</option>
+    </select>
+
+    <label>Semester:</label>
+    <select id="filterSemester">
+      <option value="">All Semesters</option>
+    </select>
+
+    <label>Invigilator:</label>
+    <select id="filterInvigilator">
+      <option value="">All Invigilators</option>
+    </select>
+
+    <div class="filter-sep"></div>
+    <span id="reportCount" style="font-size:12px; color:#888;"></span>
+  </div>
+
+  <!-- Report -->
+  <div class="report-container" id="reportContainer">
+    <div class="report-empty">
+      <div class="report-empty-icon">⏳</div>
+      <p>Loading report…</p>
+    </div>
+  </div>
+
+</div><!-- /main-content -->
+
+<script src="js/services/storage.js"></script>
+<script src="js/services/save-pdf.js"></script>
+<script src="js/components/invigilator-report.js"></script>
+<script src="js/components/confetti-handler.js"></script>
+
+<script>
+  document.getElementById('savePdfBtn').addEventListener('click', (e) => {
+    const filterInvigilator = document.getElementById('filterInvigilator');
+    savePagePdf({
+      page: 'invigilator-report.html',
+      filename: `invigilator-report-${new Date().toISOString().slice(0, 10)}`,
+      filters: {
+        filterExamType: document.getElementById('filterExamType').value,
+        filterSemester: document.getElementById('filterSemester').value,
+        filterInvigilator: filterInvigilator ? filterInvigilator.value : ''
+      },
+      button: e.currentTarget
+    });
+  });
+</script>
+</body>
+</html>

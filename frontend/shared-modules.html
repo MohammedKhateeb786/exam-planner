@@ -14,32 +14,32 @@
       align-items: center;
       justify-content: space-between;
       padding: 14px 28px;
-      background: #fff;
-      border-bottom: 1px dashed #e9ecef;
+      background: var(--white);
+      border-bottom: 1px dashed var(--divider);
       gap: 12px;
     }
-    .page-bar-info { font-size: 12px; color: #888; }
+    .page-bar-info { font-size: 12px; color: var(--gray-600); }
 
     /* ── Content wrapper ── */
     .shared-content { padding: 28px 28px 60px; }
 
     /* ── Table card ── */
     .shared-card {
-      background: #fff;
+      background: var(--white);
       border-radius: 5px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02), 0 4px 6px rgba(0,0,0,0.05);
+      box-shadow: var(--shadow);
       overflow: hidden;
-      border: 1px solid #d6e4f0;
+      border: 1px solid var(--blue-light);
       transition: box-shadow 0.2s ease, transform 0.2s ease;
     }
     .shared-card:hover {
-      box-shadow: 0 3px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.08);
+      box-shadow: var(--shadow-lift);
       transform: translateY(-2px);
     }
 
     .shared-card-header {
-      background: #1a3a5c;
-      color: #fff;
+      background: var(--blue);
+      color: var(--white);
       padding: 13px 18px;
       font-family: 'Lora', Georgia, serif;
       font-size: 14px;
@@ -55,7 +55,7 @@
       font-family: 'Inter', system-ui, sans-serif;
     }
 
-    .shared-table thead tr { background: #2c5f8a; color: #fff; }
+    .shared-table thead tr { background: var(--blue-mid); color: var(--white); }
 
     .shared-table th {
       padding: 9px 12px;
@@ -64,22 +64,22 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
       text-align: left;
-      border: 1px solid #1a4a72;
+      border: 1px solid var(--blue);
     }
 
     .shared-table td {
       padding: 9px 12px;
-      border: 1px solid #dce8f4;
+      border: 1px solid var(--blue-light);
       vertical-align: middle;
-      color: #1a3a5c;
+      color: var(--blue);
     }
 
     .shared-table .date-cell { font-weight: 700; white-space: nowrap; }
-    .shared-table .day-cell  { font-size: 12px; color: #555; white-space: nowrap; }
-    .shared-table .module-cell strong { color: #1a3a5c; }
+    .shared-table .day-cell  { font-size: 12px; color: var(--gray-600); white-space: nowrap; }
+    .shared-table .module-cell strong { color: var(--blue); }
     .shared-table .timing-cell { white-space: nowrap; font-size: 12px; }
     .shared-table .venue-cell  { font-weight: 600; }
-    .shared-table .instructor-cell { color: #444; }
+    .shared-table .instructor-cell { color: var(--gray-600); }
 
     /* Date band colours */
     .band-0 { background: #eef4fb; }
@@ -88,7 +88,7 @@
     .band-3 { background: #f2fbf4; }
 
     /* ── Empty state ── */
-    .shared-empty { text-align: center; padding: 60px 20px; color: #888; font-size: 14px; }
+    .shared-empty { text-align: center; padding: 60px 20px; color: var(--gray-600); font-size: 14px; }
     .shared-empty-icon { font-size: 40px; margin-bottom: 12px; }
 
     /* ── Download buttons ── */
@@ -99,7 +99,7 @@
       gap: 6px;
       padding: 8px 16px;
       background: #1e6e3c;
-      color: #fff;
+      color: var(--white);
       border: none;
       border-radius: 5px;
       font-size: 13px;
@@ -113,8 +113,8 @@
       align-items: center;
       gap: 6px;
       padding: 8px 16px;
-      background: #1a3a5c;
-      color: #fff;
+      background: var(--blue);
+      color: var(--white);
       border: none;
       border-radius: 5px;
       font-size: 13px;
@@ -122,13 +122,13 @@
       cursor: pointer;
       transition: background 0.15s;
     }
-    .btn-download-pdf:hover { background: #2c5f8a; }
+    .btn-download-pdf:hover { background: var(--blue-mid); }
 
     /* ════════════════════════════════════════════════════════
        PRINT STYLES — A4 Portrait
     ════════════════════════════════════════════════════════ */
     @media print {
-      @page { size: A4 portrait; margin: 12mm 14mm; }
+      @page { size: A4 landscape; margin: 12mm 14mm; }
 
       .sidebar, .topbar, .page-bar, .no-print { display: none !important; }
       .main-content { margin-left: 0 !important; }
@@ -202,6 +202,9 @@
     <a href="schedule-invigilators.html" class="sidebar-link">
       <span class="nav-icon">👁️</span> Schedule (with Invigilators)
     </a>
+    <a href="invigilator-report.html" class="sidebar-link">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
     <a href="shared-modules.html" class="sidebar-link active">
       <span class="nav-icon">🔗</span> Shared Modules
     </a>
@@ -210,6 +213,9 @@
     </a>
     <a href="venue-details.html" class="sidebar-link">
       <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
     </a>
     <a href="student-data.html" class="sidebar-link">
       <span class="nav-icon">👤</span> Student Data
@@ -267,6 +273,9 @@
       <button class="btn-download-pdf" id="downloadPdfBtn">
         🖨️ Download as PDF
       </button>
+      <button class="btn-download-pdf" id="savePdfBtn">
+        💾 Save as PDF
+      </button>
     </div>
   </div>
 
@@ -284,6 +293,7 @@
               <th>Venue</th>
               <th>Timings</th>
               <th>Instructor</th>
+              <th>Invigilator</th>
             </tr>
           </thead>
           <tbody id="sharedTableBody"></tbody>
@@ -303,7 +313,18 @@
 </div><!-- /main-content -->
 
 <script src="js/services/storage.js"></script>
+<script src="js/services/save-pdf.js"></script>
 <script src="js/components/shared-modules.js"></script>
 <script src="js/components/confetti-handler.js"></script>
+
+<script>
+  document.getElementById('savePdfBtn').addEventListener('click', (e) => {
+    savePagePdf({
+      page: 'shared-modules.html',
+      filename: `shared-modules-${new Date().toISOString().slice(0, 10)}`,
+      button: e.currentTarget
+    });
+  });
+</script>
 </body>
 </html>

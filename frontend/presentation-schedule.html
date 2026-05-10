@@ -10,9 +10,9 @@
   <style>
     /* ── Upload zone ── */
     .upload-zone {
-      border: 2px dashed #aac4de;
+      border: 2px dashed var(--blue-light);
       border-radius: 8px;
-      background: #f4f8fd;
+      background: var(--sage-muted);
       text-align: center;
       padding: 44px 24px;
       cursor: pointer;
@@ -20,8 +20,8 @@
     }
     .upload-zone:hover,
     .upload-zone.drag-over {
-      border-color: #2980b9;
-      background: #ddeeff;
+      border-color: var(--blue-mid);
+      background: var(--blue-light);
     }
     .upload-zone input[type="file"] { display: none; }
     .upload-zone-icon { font-size: 40px; margin-bottom: 10px; }
@@ -29,16 +29,16 @@
       font-family: 'Lora', Georgia, serif;
       font-size: 16px;
       font-weight: 700;
-      color: #1a3a5c;
+      color: var(--blue);
       margin-bottom: 6px;
     }
-    .upload-zone-sub { font-size: 13px; color: #888; }
+    .upload-zone-sub { font-size: 13px; color: var(--gray-600); }
     .upload-zone-sub code {
-      background: #eef4fb;
+      background: var(--sage-muted);
       padding: 1px 5px;
       border-radius: 3px;
       font-size: 12px;
-      color: #1a3a5c;
+      color: var(--blue);
     }
 
     /* ── Stats bar ── */
@@ -47,8 +47,8 @@
       flex-wrap: wrap;
       gap: 14px;
       padding: 16px 28px;
-      background: #fff;
-      border-bottom: 1px dashed #e9ecef;
+      background: var(--white);
+      border-bottom: 1px dashed var(--divider);
       align-items: center;
     }
     .stat-pill {
@@ -59,9 +59,9 @@
       border-radius: 20px;
       font-size: 12.5px;
       font-weight: 600;
-      background: #eef4fb;
-      color: #1a3a5c;
-      border: 1px solid #b5cfe8;
+      background: var(--sage-muted);
+      color: var(--blue);
+      border: 1px solid var(--blue-light);
     }
     .stat-pill .stat-num { font-size: 15px; font-weight: 800; }
     .stats-spacer { flex: 1; }
@@ -72,16 +72,16 @@
       align-items: center;
       gap: 10px;
       padding: 12px 28px;
-      background: #fff;
-      border-bottom: 1px dashed #e9ecef;
+      background: var(--white);
+      border-bottom: 1px dashed var(--divider);
     }
     .btn-upload {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 7px 16px;
-      background: #1a3a5c;
-      color: #fff;
+      background: var(--blue);
+      color: var(--white);
       border: none;
       border-radius: 5px;
       font-size: 13px;
@@ -90,16 +90,16 @@
       transition: background 0.15s;
       font-family: 'Inter', system-ui, sans-serif;
     }
-    .btn-upload:hover { background: #2c5f8a; }
+    .btn-upload:hover { background: var(--blue-mid); }
 
     .btn-clear {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 7px 14px;
-      background: #fff;
-      color: #c0392b;
-      border: 1px solid #f5c6cb;
+      background: var(--white);
+      color: var(--red);
+      border: 1px solid var(--red-light);
       border-radius: 5px;
       font-size: 13px;
       font-weight: 600;
@@ -107,16 +107,16 @@
       transition: background 0.15s;
       font-family: 'Inter', system-ui, sans-serif;
     }
-    .btn-clear:hover { background: #fdecea; }
+    .btn-clear:hover { background: var(--red-light); }
 
     .btn-print {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       padding: 7px 14px;
-      background: #fff;
-      color: #1a3a5c;
-      border: 1px solid #d0d7de;
+      background: var(--white);
+      color: var(--blue);
+      border: 1px solid var(--gray-400);
       border-radius: 5px;
       font-size: 13px;
       font-weight: 600;
@@ -124,9 +124,9 @@
       transition: background 0.15s;
       font-family: 'Inter', system-ui, sans-serif;
     }
-    .btn-print:hover { background: #f8f9fa; }
+    .btn-print:hover { background: var(--gray-100); }
 
-    .file-name-label { font-size: 12px; color: #888; font-style: italic; }
+    .file-name-label { font-size: 12px; color: var(--gray-600); font-style: italic; }
 
     /* ── Content area ── */
     .pres-content { padding: 24px 28px 60px; }
@@ -141,16 +141,16 @@
     }
 
     .supervisor-card {
-      background: #fff;
+      background: var(--white);
       border-radius: 5px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02), 0 4px 6px rgba(0,0,0,0.05);
+      box-shadow: var(--shadow);
       overflow: hidden;
-      border: 1px solid #E7E5E4;
+      border: 1px solid var(--gray-200);
       width: fit-content;
       transition: box-shadow 0.2s ease, transform 0.2s ease;
     }
     .supervisor-card:hover {
-      box-shadow: 0 3px 8px rgba(0,0,0,0.04), 0 8px 16px rgba(0,0,0,0.08);
+      box-shadow: var(--shadow-lift);
       transform: translateY(-2px);
     }
 
@@ -224,9 +224,9 @@
     }
     .pres-table td {
       padding: 4px 9px;
-      border: 1px solid #E7E5E4;
+      border: 1px solid var(--gray-200);
       vertical-align: middle;
-      color: #2D2A2E;
+      color: var(--gray-800);
       font-size: 12.5px;
       line-height: 1.35;
     }
@@ -235,24 +235,24 @@
       white-space: nowrap;
       font-size: 12px;
       vertical-align: middle;
-      border-right: 2px dashed #D5D2CE;
+      border-right: 2px dashed var(--gray-200);
       text-align: center;
     }
     .pres-table .day-cell {
       font-size: 11px;
-      color: #6B6868;
+      color: var(--gray-600);
       white-space: nowrap;
       vertical-align: middle;
-      border-right: 2px dashed #D5D2CE;
+      border-right: 2px dashed var(--gray-200);
       text-align: center;
     }
     .pres-table .group-cell { text-align: center; font-weight: 700; }
     .pres-table .timing-cell { white-space: nowrap; font-family: 'Courier New', monospace; font-size: 12px; }
     .pres-table .venue-cell  { font-weight: 600; font-size: 12px; white-space: nowrap; }
-    .pres-table .jury-cell   { font-size: 11.5px; color: #4A4A4A; }
+    .pres-table .jury-cell   { font-size: 11.5px; color: var(--gray-800); }
 
     /* ── Module sub-sections ── */
-    .module-section { border-top: 1px dashed #E7E5E4; }
+    .module-section { border-top: 1px dashed var(--gray-200); }
     .module-section:first-child { border-top: none; }
 
     .module-section-header {
@@ -261,10 +261,10 @@
       gap: 10px;
       padding: 7px 14px;
       background: #F4F8F5;
-      border-bottom: 1px dashed #E7E5E4;
+      border-bottom: 1px dashed var(--gray-200);
     }
-    .module-section-code { font-size: 12.5px; font-weight: 700; color: #2D2A2E; }
-    .module-section-name { font-size: 12px; color: #6B6868; }
+    .module-section-code { font-size: 12.5px; font-weight: 700; color: var(--gray-800); }
+    .module-section-name { font-size: 12px; color: var(--gray-600); }
     .module-section-badge {
       font-size: 11px;
       font-weight: 600;
@@ -288,10 +288,10 @@
 
     /* Date band alternating */
     .band-even { background: #F4F8F5; }
-    .band-odd  { background: #fff; }
+    .band-odd  { background: var(--white); }
 
     /* ── Empty / upload state ── */
-    .pres-empty { text-align: center; padding: 60px 20px; color: #6B6868; font-size: 14px; }
+    .pres-empty { text-align: center; padding: 60px 20px; color: var(--gray-600); font-size: 14px; }
     .pres-empty-icon { font-size: 44px; margin-bottom: 14px; }
 
     /* ── Error banner ── */
@@ -498,6 +498,9 @@
     <a href="schedule-invigilators.html" class="sidebar-link">
       <span class="nav-icon">👁️</span> Schedule (with Invigilators)
     </a>
+    <a href="invigilator-report.html" class="sidebar-link">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
     <a href="shared-modules.html" class="sidebar-link">
       <span class="nav-icon">🔗</span> Shared Modules
     </a>
@@ -506,6 +509,9 @@
     </a>
     <a href="venue-details.html" class="sidebar-link">
       <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
     </a>
     <a href="student-data.html" class="sidebar-link">
       <span class="nav-icon">👤</span> Student Data
@@ -561,6 +567,7 @@
     <input type="file" id="csvFileInput" accept=".csv,text/csv">
     <button class="btn-clear" id="clearDataBtn" style="display:none;">✕ Clear</button>
     <button class="btn-print" id="printBtn" style="display:none;">🖨️ Print</button>
+    <button class="btn-print" id="savePdfBtn" style="display:none;">💾 Save as PDF</button>
     <span class="file-name-label" id="fileNameLabel"></span>
   </div>
 
@@ -606,7 +613,18 @@
 </div><!-- /main-content -->
 
 <script src="js/services/storage.js"></script>
+<script src="js/services/save-pdf.js"></script>
 <script src="js/components/presentation-schedule.js"></script>
 <script src="js/components/confetti-handler.js"></script>
+
+<script>
+  document.getElementById('savePdfBtn').addEventListener('click', (e) => {
+    savePagePdf({
+      page: 'presentation-schedule.html',
+      filename: `presentation-schedule-${new Date().toISOString().slice(0, 10)}`,
+      button: e.currentTarget
+    });
+  });
+</script>
 </body>
 </html>

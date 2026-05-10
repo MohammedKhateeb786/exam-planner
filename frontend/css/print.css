@@ -197,6 +197,23 @@ button,
 /* Seating plan (no signature column) */
 .print-student-table .col-name-wide { width: 55%; }
 
+/* ── Attendance Warning ─────────────────────────────────────
+   Row shading + the "Attendance Warning" message stamped onto the
+   signature column. Uses !important to override the alternating-row
+   background and the default signature-cell styling. */
+.print-student-table tbody tr.row-warn td       { background-color: #fdecec !important; }
+.print-student-table tbody tr.row-warn:nth-child(even) td { background-color: #fdecec !important; }
+.print-student-table .sig-warn {
+  background-color: #f8d7da !important;
+  color: #842029 !important;
+  font-weight: bold;
+  font-size: 8.5pt;
+  text-align: center;
+  letter-spacing: 0.2pt;
+  text-transform: uppercase;
+  border: 1px solid #e3a2a8 !important;
+}
+
 /* ── Page break utility ─────────────────────────────────── */
 .page-break-before { page-break-before: always; }
 .page-break-after  { page-break-after:  always; }

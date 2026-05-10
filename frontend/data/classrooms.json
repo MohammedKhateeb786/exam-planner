@@ -238,5 +238,12 @@
     "totalSeats": 0,
     "columns": [],
     "rows": []
+  },
+  {
+    "id": "Aerodynamics_Workshop",
+    "name": "Aerodynamics Workshop",
+    "totalSeats": 0,
+    "columns": [],
+    "rows": []
   }
 ]

@@ -7,7 +7,7 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '50mb' }));
 
 // Serve static frontend app
 app.use(express.static(path.join(__dirname, 'frontend')));
@@ -18,6 +18,7 @@ app.use('/doc', express.static(path.join(__dirname, 'doc')));
 // API Routes
 app.use('/api/exams', require('./backend/routes/exams'));
 app.use('/api/classrooms', require('./backend/routes/classrooms'));
+app.use('/api/pdf', require('./backend/routes/pdf'));
 
 // Fallback: serve index.html for any non-API route
 app.get('*', (req, res) => {

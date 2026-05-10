@@ -14,36 +14,36 @@
       align-items: center;
       justify-content: space-between;
       padding: 14px 28px;
-      background: #fff;
-      border-bottom: 1px dashed #e9ecef;
+      background: var(--white);
+      border-bottom: 1px dashed var(--divider);
       gap: 12px;
       flex-wrap: wrap;
     }
     .page-bar-stats { display: flex; gap: 20px; align-items: center; }
     .stat-chip {
       font-size: 12px;
-      color: #555;
-      background: #f0f4f8;
-      border: 1px solid #dce8f4;
+      color: var(--gray-600);
+      background: var(--sage-muted);
+      border: 1px solid var(--blue-light);
       border-radius: 20px;
       padding: 4px 12px;
     }
-    .stat-chip strong { color: #1a3a5c; }
+    .stat-chip strong { color: var(--blue); }
 
     /* ── Content wrapper ── */
     .vd-content { padding: 28px 28px 60px; }
 
     /* ── Shared card shell ── */
     .vd-card {
-      background: #fff;
+      background: var(--white);
       border-radius: 5px;
-      border: 1px solid #d6e4f0;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.02), 0 4px 6px rgba(0,0,0,0.05);
+      border: 1px solid var(--blue-light);
+      box-shadow: var(--shadow);
       overflow: hidden;
     }
     .vd-card-header {
-      background: #1a3a5c;
-      color: #fff;
+      background: var(--blue);
+      color: var(--white);
       padding: 13px 18px;
       font-family: 'Lora', Georgia, serif;
       font-size: 14px;
@@ -58,7 +58,7 @@
       font-size: 13px;
       font-family: 'Inter', system-ui, sans-serif;
     }
-    .summary-table thead tr { background: #2c5f8a; color: #fff; }
+    .summary-table thead tr { background: var(--blue-mid); color: var(--white); }
     .summary-table th {
       padding: 6px 10px;
       font-size: 11px;
@@ -66,25 +66,25 @@
       text-transform: uppercase;
       letter-spacing: 0.5px;
       text-align: left;
-      border: 1px solid #1a4a72;
+      border: 1px solid var(--blue);
       white-space: nowrap;
     }
     .summary-table td {
       padding: 5px 10px;
-      border: 1px solid #dce8f4;
+      border: 1px solid var(--blue-light);
       vertical-align: middle;
-      color: #1a3a5c;
+      color: var(--blue);
     }
     .summary-table tbody tr { cursor: pointer; }
-    .summary-table tbody tr:nth-child(even) { background: #f5f9fd; }
-    .summary-table tbody tr:hover { background: #eef4fb; }
-    .summary-table tbody tr.selected { background: #c9dff5 !important; }
+    .summary-table tbody tr:nth-child(even) { background: var(--sage-muted); }
+    .summary-table tbody tr:hover { background: var(--blue-light); }
+    .summary-table tbody tr.selected { background: var(--blue-light) !important; }
     .summary-table .num-cell { text-align: center; font-weight: 600; }
-    .summary-table .seats-cell { text-align: center; font-weight: 700; color: #1a3a5c; }
-    .summary-table .col-list-cell { font-family: 'Courier New', monospace; font-size: 12px; color: #2c5f8a; }
-    .summary-table .row-info-cell { font-size: 12px; color: #444; }
-    .summary-table .venue-link { color: #1a3a5c; text-decoration: none; font-weight: 700; }
-    .summary-table .venue-link:hover { text-decoration: underline; color: #2c5f8a; }
+    .summary-table .seats-cell { text-align: center; font-weight: 700; color: var(--blue); }
+    .summary-table .col-list-cell { font-family: 'Courier New', monospace; font-size: 12px; color: var(--blue-mid); }
+    .summary-table .row-info-cell { font-size: 12px; color: var(--gray-600); }
+    .summary-table .venue-link { color: var(--blue); text-decoration: none; font-weight: 700; }
+    .summary-table .venue-link:hover { text-decoration: underline; color: var(--blue-mid); }
 
     /* ── Layout badges ── */
     .layout-badge {
@@ -123,7 +123,7 @@
       overflow-x: auto;
     }
     .select-prompt {
-      color: #999;
+      color: var(--gray-600);
       font-size: 13px;
       font-style: italic;
       margin: 0;
@@ -135,9 +135,9 @@
     .col-breakdown {
       margin-bottom: 12px;
       font-size: 11.5px;
-      color: #444;
+      color: var(--gray-600);
     }
-    .col-breakdown strong { color: #1a3a5c; font-size: 12px; }
+    .col-breakdown strong { color: var(--blue); font-size: 12px; }
     .col-breakdown-table {
       display: flex;
       flex-wrap: wrap;
@@ -145,16 +145,16 @@
       margin-top: 6px;
     }
     .col-breakdown-item {
-      background: #f0f4f8;
-      border: 1px solid #d0e0f0;
+      background: var(--sage-muted);
+      border: 1px solid var(--blue-light);
       border-radius: 4px;
       padding: 3px 8px;
       font-size: 11px;
       font-family: 'Courier New', monospace;
-      color: #1a3a5c;
+      color: var(--blue);
       white-space: nowrap;
     }
-    .col-breakdown-item span { color: #666; }
+    .col-breakdown-item span { color: var(--gray-600); }
 
     /* ── Seat grid ── */
     .seat-grid {
@@ -169,7 +169,7 @@
       text-align: center;
       font-size: 10px;
       font-weight: 700;
-      color: #1a3a5c;
+      color: var(--blue);
       height: 20px;
       display: flex;
       align-items: center;
@@ -180,7 +180,7 @@
       text-align: right;
       font-size: 10px;
       font-weight: 700;
-      color: #1a3a5c;
+      color: var(--blue);
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -204,17 +204,18 @@
       font-size: 0;
     }
     .seat-available {
-      background: #c5daf5;
-      border: 1px solid #7aabdb;
-      color: #1a3a5c;
+      background: var(--blue-light);
+      border: 1px solid var(--blue-mid);
+      color: var(--blue);
     }
-    .seat-available:hover { background: #a8c7ed; opacity: 1; }
+    .seat-available:hover { background: var(--sage-light); opacity: 1; }
     .seat-gap {
-      background: #f0f0f0;
-      border: 1px dashed #ccc;
+      background: transparent;
+      border: none;
+      visibility: hidden;
     }
     .no-seats-msg {
-      color: #888;
+      color: var(--gray-600);
       font-size: 13px;
       font-style: italic;
       padding: 12px 0;
@@ -259,6 +260,9 @@
     <a href="schedule-invigilators.html" class="sidebar-link">
       <span class="nav-icon">👁️</span> Schedule (with Invigilators)
     </a>
+    <a href="invigilator-report.html" class="sidebar-link">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
     <a href="shared-modules.html" class="sidebar-link">
       <span class="nav-icon">🔗</span> Shared Modules
     </a>
@@ -267,6 +271,9 @@
     </a>
     <a href="venue-details.html" class="sidebar-link active">
       <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
     </a>
     <a href="student-data.html" class="sidebar-link">
       <span class="nav-icon">👤</span> Student Data

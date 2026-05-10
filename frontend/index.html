@@ -34,6 +34,9 @@
     <a href="schedule-invigilators.html" class="sidebar-link">
       <span class="nav-icon">👁️</span> Schedule (with Invigilators)
     </a>
+    <a href="invigilator-report.html" class="sidebar-link">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
     <a href="shared-modules.html" class="sidebar-link">
       <span class="nav-icon">🔗</span> Shared Modules
     </a>
@@ -42,6 +45,9 @@
     </a>
     <a href="venue-details.html" class="sidebar-link">
       <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
     </a>
     <a href="student-data.html" class="sidebar-link">
       <span class="nav-icon">👤</span> Student Data
@@ -107,7 +113,6 @@
             <button type="button" class="filter-chip" data-program="BSAE">BSAE</button>
             <button type="button" class="filter-chip" data-program="AB/BENG">AB/BENG</button>
             <button type="button" class="filter-chip" data-program="ABAME">ABAME</button>
-            <button type="button" class="filter-chip" data-program="Project Presentation">Project Presentation</button>
           </div>
           <button class="btn btn-ghost btn-sm" id="clearFiltersBtn">✕ Clear</button>
         </div>
@@ -234,7 +239,7 @@
       <button class="modal-close" id="closePrintModal">&times;</button>
     </div>
     <div class="modal-body">
-      <p style="margin-bottom:16px; color:#555; font-size:13px;">
+      <p style="margin-bottom:16px; color: var(--gray-600); font-size:13px;">
         Select the type of document to generate for this exam.
       </p>
       <div class="print-options">
@@ -265,7 +270,7 @@
 ══════════════════════════════════════════════════════════ -->
 <div class="modal-overlay hidden" id="deleteModal">
   <div class="modal">
-    <div class="modal-header" style="background:#c0392b;">
+    <div class="modal-header" style="background: var(--red);">
       <span>⚠️ Confirm Delete</span>
       <button class="modal-close" id="closeDeleteModal">&times;</button>
     </div>

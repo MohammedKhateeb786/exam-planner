@@ -316,6 +316,8 @@ function showUploadState() {
   statsBar.style.display = 'none';
   clearDataBtn.style.display = 'none';
   printBtn.style.display = 'none';
+  const savePdfBtn = document.getElementById('savePdfBtn');
+  if (savePdfBtn) savePdfBtn.style.display = 'none';
   fileNameLabel.textContent = '';
 }
 
@@ -325,6 +327,8 @@ function showDataState() {
   statsBar.style.display = '';
   clearDataBtn.style.display = '';
   printBtn.style.display = '';
+  const savePdfBtn = document.getElementById('savePdfBtn');
+  if (savePdfBtn) savePdfBtn.style.display = '';
 }
 
 function showError(msg) {
