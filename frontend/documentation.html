@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Technical Documentation & Guidelines — EAU Exam Planner</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/sidebar.css">
+  <script src="js/services/theme.js"></script>
+  <style>
+    /* ── Documentation page styling ─────────────────────────── */
+    .doc-hero {
+      background: linear-gradient(135deg, var(--blue) 0%, var(--blue-mid) 100%);
+      color: #fff;
+      padding: 18px 24px;
+      border-radius: var(--radius);
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-lift);
+    }
+    .doc-hero h1 {
+      font-family: 'Lora', Georgia, serif;
+      font-size: 22px;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .doc-hero p {
+      color: rgba(255,255,255,0.85);
+      font-size: 12.5px;
+      max-width: 760px;
+      line-height: 1.5;
+    }
+    .doc-hero .doc-eyebrow {
+      display: inline-block;
+      font-size: 10.5px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.7);
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+
+    .doc-tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 2px solid var(--gray-200);
+      margin-bottom: 18px;
+      padding: 0 4px;
+    }
+    .doc-tab {
+      background: transparent;
+      border: none;
+      padding: 12px 22px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray-600);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.18s;
+      margin-bottom: -2px;
+    }
+    .doc-tab:hover {
+      color: var(--blue);
+      background: var(--gray-100);
+    }
+    .doc-tab.active {
+      color: var(--blue);
+      border-bottom-color: var(--blue);
+    }
+    .doc-tab-icon { margin-right: 6px; }
+
+    .doc-pane { display: none; }
+    .doc-pane.active { display: block; animation: fadeIn 0.25s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .doc-section {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 24px 28px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 110px;
+    }
+    .doc-section h2 {
+      font-family: 'Lora', serif;
+      font-size: 20px;
+      color: var(--blue);
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--divider);
+    }
+    .doc-section h3 {
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      color: var(--blue);
+      font-weight: 700;
+      margin: 18px 0 8px;
+      letter-spacing: 0.2px;
+    }
+    .doc-section p,
+    .doc-section li {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--gray-800);
+    }
+    .doc-section ul,
+    .doc-section ol {
+      padding-left: 22px;
+      margin: 8px 0 12px;
+    }
+    .doc-section li { margin-bottom: 5px; }
+    .doc-section code {
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      padding: 1px 6px;
+      border-radius: 3px;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 12.5px;
+      color: var(--blue);
+    }
+    .doc-section pre {
+      background: #1e293b;
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 4px;
+      overflow-x: auto;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      margin: 10px 0;
+    }
+    .doc-section pre code {
+      background: transparent;
+      border: none;
+      color: inherit;
+      padding: 0;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .feature-card {
+      background: var(--gray-100);
+      border-left: 3px solid var(--blue-mid);
+      padding: 12px 14px;
+      border-radius: 4px;
+    }
+    .feature-card h4 {
+      font-size: 13px;
+      color: var(--blue);
+      margin-bottom: 4px;
+      font-weight: 700;
+    }
+    .feature-card p {
+      font-size: 12.5px;
+      color: var(--gray-600);
+      line-height: 1.5;
+    }
+
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 13px;
+    }
+    .doc-table th,
+    .doc-table td {
+      padding: 9px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--gray-200);
+    }
+    .doc-table th {
+      background: var(--gray-100);
+      color: var(--blue);
+      font-weight: 600;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .doc-table tr:hover td { background: var(--gray-100); }
+
+    .doc-callout {
+      background: var(--sage-muted);
+      border-left: 4px solid var(--blue-mid);
+      padding: 12px 16px;
+      border-radius: 3px;
+      margin: 12px 0;
+      font-size: 13px;
+    }
+    .doc-callout.warn {
+      background: var(--terracotta-lt);
+      border-left-color: var(--terracotta);
+    }
+    .doc-callout strong { color: var(--blue); }
+    .doc-callout.warn strong { color: var(--terracotta); }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .pill {
+      background: var(--blue-light);
+      color: var(--blue);
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .toc-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 2px;
+    }
+    .toc-grid a {
+      padding: 6px 12px;
+      background: var(--gray-100);
+      border-radius: 14px;
+      font-size: 12px;
+      color: var(--blue);
+      font-weight: 500;
+      border: 1px solid var(--gray-200);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .toc-grid a:hover {
+      background: var(--blue-light);
+      text-decoration: none;
+      transform: translateY(-1px);
+      border-color: var(--blue-mid);
+    }
+
+    /* ── Sticky Quick Navigation ─────────────────────────────── */
+    .doc-quick-nav {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      padding: 12px 18px 10px;
+      margin-bottom: 14px;
+      backdrop-filter: blur(6px);
+    }
+    .doc-quick-nav h2 {
+      font-family: 'Inter', sans-serif;
+      font-size: 11px;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--gray-600);
+      margin-bottom: 0;
+      padding-bottom: 0;
+      border-bottom: none;
+      font-weight: 700;
+    }
+    [data-theme="dark"] .doc-quick-nav { background: rgba(30, 41, 59, 0.92); }
+
+    /* Dark mode adjustments */
+    [data-theme="dark"] .doc-section { background: #1e293b; border-color: #334155; }
+    [data-theme="dark"] .doc-section code { background: #0f172a; border-color: #334155; color: #93c5fd; }
+    [data-theme="dark"] .feature-card { background: #0f172a; }
+    [data-theme="dark"] .doc-table th { background: #0f172a; color: #93c5fd; }
+    [data-theme="dark"] .doc-table tr:hover td { background: #0f172a; }
+    [data-theme="dark"] .toc-grid a { background: #0f172a; border-color: #334155; color: #93c5fd; }
+  </style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <img src="assets/EAU_Logo.png" alt="EAU Logo" class="sidebar-logo">
+    <div>
+      <div class="sidebar-uni-name">Emirates Aviation University</div>
+      <div class="sidebar-app-name">FOE Exam Planner</div>
+    </div>
+  </div>
+
+  <div class="sidebar-section-label">Main Menu</div>
+
+  <nav class="sidebar-nav">
+    <a href="index.html" class="sidebar-link">
+      <span class="nav-icon">📋</span> Exam Module Entry
+    </a>
+    <a href="schedule.html" class="sidebar-link">
+      <span class="nav-icon">📅</span> Exam Schedule
+    </a>
+    <a href="schedule-invigilators.html" class="sidebar-link">
+      <span class="nav-icon">👁️</span> Schedule (with Invigilators)
+    </a>
+    <a href="invigilator-report.html" class="sidebar-link">
+      <span class="nav-icon">📝</span> Invigilator Report
+    </a>
+    <a href="shared-modules.html" class="sidebar-link">
+      <span class="nav-icon">🔗</span> Shared Modules
+    </a>
+    <a href="shared-venues.html" class="sidebar-link">
+      <span class="nav-icon">🏛️</span> Shared Venues
+    </a>
+    <a href="venue-details.html" class="sidebar-link">
+      <span class="nav-icon">🗺️</span> Venue Details
+    </a>
+    <a href="venue-map.html" class="sidebar-link">
+      <span class="nav-icon">🧭</span> Shared Venue Map
+    </a>
+    <a href="student-data.html" class="sidebar-link">
+      <span class="nav-icon">👤</span> Student Data
+    </a>
+    <a href="presentation-schedule.html" class="sidebar-link">
+      <span class="nav-icon">🎤</span> Presentation Schedule
+    </a>
+  </nav>
+
+  <div class="sidebar-icon-bar">
+    <button id="confettiBtn" class="sidebar-icon-btn" title="Celebrate!">🎉</button>
+    <button id="leavesBtn" class="sidebar-icon-btn" title="Autumn Leaves!">🍁</button>
+    <button id="themeBtn" class="sidebar-icon-btn" title="Switch to Dark Mode">🌙</button>
+    <a href="documentation.html" class="sidebar-icon-btn active-doc" title="Technical Documentation & Guidelines" style="text-decoration:none;">ℹ️</a>
+  </div>
+
+  <div class="sidebar-footer">
+    &copy; 2026 Mohammed Khateeb
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<div class="main-content">
+  <div class="page-container">
+
+    <div class="doc-hero">
+      <span class="doc-eyebrow">Emirates Aviation University · Faculty of Engineering</span>
+      <h1>Technical Documentation & Guidelines</h1>
+      <p>A complete reference for the FOE Exam Planner — how to use it, how it's structured, how data flows, and how its core algorithms work. Switch between the User Guide and the Technical Docs using the tabs below.</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="doc-tabs" role="tablist">
+      <button class="doc-tab active" data-pane="userguide" role="tab">
+        <span class="doc-tab-icon">📖</span>User Guide
+      </button>
+      <button class="doc-tab" data-pane="techdocs" role="tab">
+        <span class="doc-tab-icon">⚙️</span>Technical Docs
+      </button>
+    </div>
+
+    <!-- ══════════════════════════════════════════════════════
+         USER GUIDE
+    ══════════════════════════════════════════════════════ -->
+    <div class="doc-pane active" id="pane-userguide">
+
+      <div class="doc-section doc-quick-nav">
+        <h2>Quick Navigation</h2>
+        <div class="toc-grid">
+          <a href="#getting-started">Getting Started</a>
+          <a href="#exams">Managing Exams</a>
+          <a href="#students">Adding Students</a>
+          <a href="#seats">Seat Assignment</a>
+          <a href="#invigilators">Invigilators</a>
+          <a href="#presentations">Presentations</a>
+          <a href="#printing">Printing</a>
+          <a href="#data-sync">Data Sync</a>
+        </div>
+      </div>
+
+      <div class="doc-section" id="getting-started">
+        <h2>Getting Started</h2>
+        <p>The FOE Exam Planner is a browser-based tool for scheduling exams, assigning seats, and managing invigilators. There is no login and nothing to install — all your data stays on your device.</p>
+
+        <h3>Sidebar Overview</h3>
+        <ul>
+          <li><strong>Exam Module Entry</strong> — create, edit and delete exam entries</li>
+          <li><strong>Exam Schedule</strong> — full schedule view, grouped by program, with A3 print</li>
+          <li><strong>Schedule (with Invigilators)</strong> — schedule view including assigned invigilators</li>
+          <li><strong>Invigilator Report</strong> — per-invigilator workload report</li>
+          <li><strong>Shared Modules</strong> — modules spanning multiple exams</li>
+          <li><strong>Shared Venues</strong> — track venue usage and detect scheduling conflicts</li>
+          <li><strong>Venue Details</strong> — per-venue seat map with occupancy details</li>
+          <li><strong>Student Data</strong> — search a student ID and see all their exams and seats</li>
+          <li><strong>Presentation Schedule</strong> — manual presentation slot tracker with conflict detection</li>
+        </ul>
+
+        <h3>Sidebar Action Buttons</h3>
+        <ul>
+          <li>🎉 <strong>Celebrate</strong> — confetti effect</li>
+          <li>🍁 <strong>Autumn Leaves</strong> — falling-leaves effect</li>
+          <li>🌙 / ☀️ <strong>Theme Toggle</strong> — switch between light and dark mode</li>
+          <li>ℹ️ <strong>Documentation</strong> — opens this page</li>
+        </ul>
+      </div>
+
+      <div class="doc-section" id="exams">
+        <h2>Managing Exams</h2>
+
+        <h3>Creating an Exam</h3>
+        <ol>
+          <li>From <strong>Exam Module Entry</strong>, click <strong>"+ Add Exam Entry"</strong>.</li>
+          <li>Fill in the module code, module name, exam name, semester, date, start/end time, and instructor name.</li>
+          <li>Select one or more programs (BSAE, EDAE, etc.).</li>
+          <li>Tick one or more venues from the venue checklist.</li>
+          <li>Click <strong>"Create Exam"</strong>.</li>
+        </ol>
+
+        <h3>Editing an Exam</h3>
+        <p>Click the <strong>✏️ Edit</strong> button on any exam row. Changes are saved immediately to localStorage and synced to the connected file (if any).</p>
+
+        <h3>Deleting an Exam</h3>
+        <p>Click <strong>🗑️ Delete</strong>. You will be asked to confirm — note this also removes the exam's student list and invigilator assignments.</p>
+      </div>
+
+      <div class="doc-section" id="students">
+        <h2>Adding Students</h2>
+        <ol>
+          <li>Click <strong>👥 Students</strong> next to any exam on the main page.</li>
+          <li>Paste raw student data into the textarea — one per line, ID and name separated by tab or multiple spaces:
+            <pre>2024001    Ali Hassan Mohammed
+2024002    Fatima Al-Zahra Ahmed</pre>
+          </li>
+          <li>Click <strong>"Parse & Preview"</strong> to verify the data is read correctly.</li>
+          <li>Click <strong>"Save Students & Assign Seats"</strong> — seats are auto-assigned alphabetically by last name.</li>
+        </ol>
+
+        <h3>Editing a Student's Seat</h3>
+        <ol>
+          <li>On the Student Management page, click <strong>✏️ Edit Seat</strong> next to a student.</li>
+          <li>Enter the new seat label (e.g. <code>B4</code>).</li>
+          <li>Click <strong>"Update Seat"</strong> — the system checks for duplicate seats before saving.</li>
+        </ol>
+      </div>
+
+      <div class="doc-section" id="seats">
+        <h2>Seat Assignment</h2>
+        <p>Seats are generated in <strong>column-major order</strong>: A1, A2, … A[max], B1, B2, … Students are sorted <strong>alphabetically by last name</strong> before assignment.</p>
+
+        <h3>When Multiple Exams Share a Venue</h3>
+        <p>If two or more exams use the same venue on the same date <em>and</em> at the same time, the system automatically skips already-taken seats.</p>
+
+        <h3>Optimise Seating</h3>
+        <p>Available when multiple exams share a venue and time slot. Click <strong>"🔀 Optimise Seating for All Exams in This Venue"</strong>. Students are placed in alternate columns (A, C, E…) and modules are interleaved column-by-column so adjacent students never share the same exam paper — reducing copying risk.</p>
+
+        <div class="doc-callout">
+          <strong>Note</strong> — Rooms G19–G26 are excluded from alternate-column placement because they already define alternate columns only.
+        </div>
+      </div>
+
+      <div class="doc-section" id="invigilators">
+        <h2>Invigilator Assignment</h2>
+        <ol>
+          <li>Open <strong>Schedule (with Invigilators)</strong> from the sidebar.</li>
+          <li>Click an exam row to open the invigilator panel.</li>
+          <li>Add invigilator names — they will appear on the printed Attendance Sheet header.</li>
+        </ol>
+        <p>Use the <strong>Invigilator Report</strong> page to see how many sessions each invigilator is assigned to.</p>
+      </div>
+
+      <div class="doc-section" id="presentations">
+        <h2>Presentation Schedule</h2>
+        <p>Manually log project presentation slots — each entry has a date, day, module code, group number, instructor, timing, and a list of jury members.</p>
+        <ul>
+          <li>The <strong>Presentation Schedule</strong> page shows an instructor-grouped dashboard.</li>
+          <li>Per-instructor timing conflicts (overlapping slots) are highlighted automatically.</li>
+          <li>The read-only date-grouped view supports A3 landscape PDF export.</li>
+        </ul>
+      </div>
+
+      <div class="doc-section" id="printing">
+        <h2>Printing & Exporting</h2>
+        <p>Click <strong>🖨️ Print</strong> next to any exam to choose between two print outputs:</p>
+        <ul>
+          <li><strong>Attendance Sheet</strong> — student list sorted by seat, with a signature column. Used inside the venue.</li>
+          <li><strong>Seating Plan</strong> — students grouped by venue. Used to post outside the venue door.</li>
+        </ul>
+        <p>For the schedule itself, use the <strong>🖨️ Print</strong> button on the Exam Schedule page — it prints in <strong>A3 landscape</strong> format.</p>
+        <p>Use <kbd>Ctrl + P</kbd> in the browser to print or save as PDF.</p>
+      </div>
+
+      <div class="doc-section" id="data-sync">
+        <h2>Data Sync (optional)</h2>
+        <p>All data is stored in your browser's <code>localStorage</code> by default — nothing is sent to any server.</p>
+
+        <h3>Connecting a File</h3>
+        <p>Click <strong>📂 Connect exams.json</strong> in the sidebar to link a local file. Once linked, every change is automatically written back to that file. Useful for sharing the file across machines via OneDrive / git.</p>
+        <div class="doc-callout warn">
+          <strong>Browser support</strong> — File sync requires Chrome or Edge. Firefox and Safari fall back to manual <strong>Import / Export JSON</strong> buttons.
+        </div>
+
+        <h3>Backup</h3>
+        <p>Click <strong>⬇️ Export JSON backup</strong> at any time to download a snapshot of your current data.</p>
+      </div>
+
+    </div><!-- /User Guide pane -->
+
+
+    <!-- ══════════════════════════════════════════════════════
+         TECHNICAL DOCS
+    ══════════════════════════════════════════════════════ -->
+    <div class="doc-pane" id="pane-techdocs">
+
+      <div class="doc-section doc-quick-nav">
+        <h2>Quick Navigation</h2>
+        <div class="toc-grid">
+          <a href="#overview">Overview</a>
+          <a href="#tech-stack">Tech Stack</a>
+          <a href="#features-list">Features</a>
+          <a href="#project-structure">Project Structure</a>
+          <a href="#deployment">Deployment</a>
+          <a href="#page-map">Page Map</a>
+          <a href="#data-layer">Data Layer</a>
+          <a href="#exam-schema">Exam Schema</a>
+          <a href="#presentation-schema">Presentation Schema</a>
+          <a href="#venue-system">Venue System</a>
+          <a href="#seat-algorithm">Seat Algorithm</a>
+          <a href="#file-sync">File Sync</a>
+          <a href="#events">Event System</a>
+          <a href="#security">Security & Privacy</a>
+        </div>
+      </div>
+
+      <div class="doc-section" id="overview">
+        <h2>Overview</h2>
+        <p>The FOE Exam Planner is a <strong>fully static web application</strong> — no framework, no build pipeline, no server required in production. Every page is plain HTML5 / CSS3 / JavaScript (ES6+).</p>
+        <p>All application state is persisted in the browser's <code>localStorage</code>, with an optional live-sync bridge to a local JSON file via the File System Access API.</p>
+        <p><strong>Live URL:</strong> <a href="https://eaus310.github.io/Exam_Planner/" target="_blank">https://eaus310.github.io/Exam_Planner/</a></p>
+      </div>
+
+      <div class="doc-section" id="tech-stack">
+        <h2>Tech Stack</h2>
+        <table class="doc-table">
+          <thead><tr><th>Layer</th><th>Technology</th></tr></thead>
+          <tbody>
+            <tr><td>Frontend</td><td>Vanilla HTML5 / CSS3 / JavaScript (ES6+) — no framework, no build step</td></tr>
+            <tr><td>Storage</td><td><code>localStorage</code> (primary) + IndexedDB (file handle) + File System Access API (live sync)</td></tr>
+            <tr><td>Backend</td><td>Node.js + Express — serves <code>frontend/</code> as static files; REST API at <code>/api/exams</code> and <code>/api/classrooms</code></td></tr>
+            <tr><td>Hosting</td><td>Railway (or similar) — Express serves the <code>frontend/</code> folder</td></tr>
+            <tr><td>Print</td><td>CSS <code>@media print</code> and <code>@page { size: A3 landscape }</code> rules</td></tr>
+          </tbody>
+        </table>
+        <div class="pill-row">
+          <span class="pill">HTML5</span>
+          <span class="pill">CSS3</span>
+          <span class="pill">JavaScript ES6+</span>
+          <span class="pill">Node.js</span>
+          <span class="pill">Express</span>
+          <span class="pill">localStorage</span>
+          <span class="pill">IndexedDB</span>
+          <span class="pill">File System Access API</span>
+        </div>
+      </div>
+
+      <div class="doc-section" id="features-list">
+        <h2>Features</h2>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <h4>Exam Management</h4>
+            <p>Create, edit, and delete exam entries with multi-venue support.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Student Import</h4>
+            <p>Paste raw student data (ID + Name) and auto-parse it instantly.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Automatic Seat Assignment</h4>
+            <p>Alphabetical seat allocation across one or more venues, conflict-aware.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Manual Seat Editing</h4>
+            <p>Override any student's assigned seat with duplicate-conflict checking.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Seating Optimisation</h4>
+            <p>Interleaves students from different modules column-by-column to reduce copying risk.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Invigilator Scheduling</h4>
+            <p>Assign and track invigilators per exam entry.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Shared Modules</h4>
+            <p>Detect and manage modules that span multiple exams or venues.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Shared Venues</h4>
+            <p>Track venue usage, detect scheduling conflicts, and import venue data.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Presentation Schedule</h4>
+            <p>Log project presentation slots with per-instructor overlap detection.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Student ID Lookup</h4>
+            <p>Search any student ID to see all their exam entries and seat allocations.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Schedule View</h4>
+            <p>Program-grouped schedule with filters and an A3 landscape print layout.</p>
+          </div>
+          <div class="feature-card">
+            <h4>Print Outputs</h4>
+            <p>Attendance sheets (with signature column) and seating plans (grouped by venue).</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="doc-section" id="project-structure">
+        <h2>Project Structure</h2>
+<pre>exam-planner/
+├── frontend/                            # Static app
+│   ├── index.html                       # Exam entry form + exam list
+│   ├── students.html                    # Student management per exam
+│   ├── schedule.html                    # Exam schedule view (A3 print)
+│   ├── schedule-invigilators.html       # Invigilator assignment
+│   ├── invigilator-report.html          # Per-invigilator workload report
+│   ├── shared-modules.html              # Cross-exam module management
+│   ├── shared-venues.html               # Venue tracking + conflict detection
+│   ├── venue-details.html               # Per-venue seat map view
+│   ├── venue-map.html                   # Shared venue map
+│   ├── presentation-schedule.html       # Presentation slot entry
+│   ├── student-data.html                # Student ID lookup
+│   ├── attendance-print.html            # Printable attendance sheet
+│   ├── seating-print.html               # Printable seating plan
+│   ├── documentation.html               # This page
+│   ├── css/                             # style.css · sidebar.css · print.css
+│   ├── js/
+│   │   ├── services/                    # storage.js · theme.js
+│   │   └── components/                  # main.js · students.js · schedule.js · …
+│   ├── data/                            # exams.json · classrooms.json
+│   └── assets/                          # EAU logos
+├── backend/
+│   └── routes/
+│       ├── exams.js                     # REST API: exam CRUD
+│       └── classrooms.js                # REST API: classroom data
+├── doc/                                 # Standalone GitHub Pages docs site
+├── server.js                            # Express server
+└── package.json</pre>
+      </div>
+
+      <div class="doc-section" id="deployment">
+        <h2>Deployment</h2>
+        <table class="doc-table">
+          <thead><tr><th>Concern</th><th>Detail</th></tr></thead>
+          <tbody>
+            <tr><td>App hosting</td><td>Railway (or similar) — Express serves <code>frontend/</code> as static files</td></tr>
+            <tr><td>Live URL</td><td><a href="https://eaus310.github.io/Exam_Planner/" target="_blank">https://eaus310.github.io/Exam_Planner/</a></td></tr>
+            <tr><td>Build step</td><td>None — files are served as-is</td></tr>
+            <tr><td>Browser requirement</td><td>Chrome / Edge for File System Access API; all others work without live sync</td></tr>
+            <tr><td>Local dev</td><td><code>npm install</code> then <code>npm start</code> — runs on <code>http://localhost:3000</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc-section" id="page-map">
+        <h2>Page Map</h2>
+        <p>Each HTML page is independently functional and communicates with others only through shared <code>localStorage</code>.</p>
+        <table class="doc-table">
+          <thead><tr><th>Page</th><th>JS Module</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td><code>index.html</code></td><td><code>js/components/main.js</code></td><td>Exam list — add, edit, delete exams</td></tr>
+            <tr><td><code>students.html</code></td><td><code>js/components/students.js</code></td><td>Import students, assign seats, edit seats, optimise seating</td></tr>
+            <tr><td><code>schedule.html</code></td><td><code>js/components/schedule.js</code></td><td>Program-grouped schedule view; A3 landscape print</td></tr>
+            <tr><td><code>schedule-invigilators.html</code></td><td><code>js/components/schedule-invigilators.js</code></td><td>Assign invigilators to exams</td></tr>
+            <tr><td><code>shared-modules.html</code></td><td><code>js/components/shared-modules.js</code></td><td>Modules spanning multiple exams</td></tr>
+            <tr><td><code>shared-venues.html</code></td><td><code>js/components/shared-venues.js</code></td><td>Venue tracking, conflict detection, venue import</td></tr>
+            <tr><td><code>presentation-schedule.html</code></td><td><code>js/components/presentation-schedule.js</code></td><td>Presentation slot entry; conflict detection</td></tr>
+            <tr><td><code>student-data.html</code></td><td><code>js/components/student-data.js</code></td><td>Student ID lookup across all exams</td></tr>
+            <tr><td><code>venue-details.html</code></td><td><code>js/components/venue-details.js</code></td><td>Per-venue seat map view with occupancy</td></tr>
+            <tr><td><code>attendance-print.html</code></td><td><em>inline</em></td><td>Printable attendance sheet — sorted by seat</td></tr>
+            <tr><td><code>seating-print.html</code></td><td><em>inline</em></td><td>Printable seating plan — grouped by venue</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc-section" id="data-layer">
+        <h2>Data Layer (storage.js)</h2>
+        <p><code>js/services/storage.js</code> is loaded on every page and is the single source of truth for all reads and writes. No page accesses <code>localStorage</code> directly.</p>
+
+        <h3>localStorage Keys</h3>
+        <table class="doc-table">
+          <thead><tr><th>Key</th><th>Contents</th></tr></thead>
+          <tbody>
+            <tr><td><code>eau_exam_planner_v1</code></td><td>Array of exam objects</td></tr>
+            <tr><td><code>eau_presentations_v1</code></td><td>Array of presentation objects</td></tr>
+            <tr><td><code>eau_theme_pref</code></td><td>Theme preference: <code>"light"</code> or <code>"dark"</code></td></tr>
+          </tbody>
+        </table>
+
+        <h3>CRUD Functions</h3>
+        <table class="doc-table">
+          <thead><tr><th>Function</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>getExams()</code></td><td>Read all exams from localStorage</td></tr>
+            <tr><td><code>createExam(data)</code></td><td>Add exam, assign a UUID, persist</td></tr>
+            <tr><td><code>updateExam(id, data)</code></td><td>Patch an exam by ID</td></tr>
+            <tr><td><code>deleteExam(id)</code></td><td>Remove exam by ID</td></tr>
+            <tr><td><code>assignSeats(examId)</code></td><td>Trigger seat assignment algorithm</td></tr>
+            <tr><td><code>getPresentations()</code></td><td>Read all presentations</td></tr>
+            <tr><td><code>createPresentation(data)</code></td><td>Add presentation</td></tr>
+            <tr><td><code>updatePresentation(id, data)</code></td><td>Patch presentation by ID</td></tr>
+            <tr><td><code>deletePresentation(id)</code></td><td>Remove presentation by ID</td></tr>
+            <tr><td><code>getClassrooms()</code></td><td>Return all venue definitions with computed <code>totalSeats</code></td></tr>
+          </tbody>
+        </table>
+        <p>Every write calls an internal <code>_saveExams()</code> which: (1) writes to localStorage, (2) dispatches an <code>examsUpdated</code> custom DOM event, and (3) calls <code>_syncToFile()</code> to write back to the connected JSON file if one is open.</p>
+      </div>
+
+      <div class="doc-section" id="exam-schema">
+        <h2>Exam Object Schema</h2>
+<pre>{
+  "id":               "exam-&lt;uuid&gt;",
+  "moduleCode":       "EG121",
+  "moduleName":       "Computer Aided Design & Manufacturing",
+  "examName":         "Final",
+  "semester":         "Spring 2026",
+  "date":             "2026-05-16",
+  "startTime":        "09:00",
+  "endTime":          "11:00",
+  "instructorName":   "Dr. Sameh",
+  "invigilatorName":  "Ms. Karyn (G16), Ms. Sreeja (G17)",
+  "venueIds":         ["G16", "G17"],
+  "venueId":          "G16",
+  "programs":         ["BSAE", "EDAE"],
+  "students": [
+    {
+      "studentId":    "10000001",
+      "studentName":  "Example Student Name",
+      "seatAssigned": "A1",
+      "venueId":      "G16"
+    }
+  ],
+  "invigilators":    [],
+  "createdAt":       "2026-04-01T10:00:00.000Z"
+}</pre>
+        <div class="doc-callout">
+          <strong>Legacy note</strong> — Older records may use <code>"program": "BSAE"</code> (singular string) instead of <code>"programs": [...]</code>. All read paths handle both forms.
+        </div>
+      </div>
+
+      <div class="doc-section" id="presentation-schema">
+        <h2>Presentation Object Schema</h2>
+<pre>{
+  "id":          "&lt;uuid&gt;",
+  "date":        "2026-05-20",
+  "day":         "Wednesday",
+  "moduleCode":  "EG499",
+  "groupNumber": 3,
+  "instructor":  "Dr. Hassan",
+  "timing":      "09:00–10:00",
+  "juryNames":   ["Dr. Ali", "Dr. Sara"]
+}</pre>
+      </div>
+
+      <div class="doc-section" id="venue-system">
+        <h2>Venue System</h2>
+        <p>Venues are defined as a static array embedded in <code>storage.js</code> — they never change at runtime. Two layout types are supported:</p>
+
+        <h3>Uniform Layout</h3>
+        <p>Every column has the same number of rows. Capacity = <code>columns.length × rows.length</code>.</p>
+<pre>{ "id": "G05", "columns": ["A","B","C","D","E","F"], "rows": [1,2,3,4,5] }</pre>
+
+        <h3>Irregular Layout</h3>
+        <p>Each column declares its own row list. Capacity = sum of all row-list lengths.</p>
+<pre>{
+  "id": "Exam_Hall_2",
+  "columnRows": {
+    "A": [1,2,3,4,5,6,7,8,9,10,11,12],
+    "E": [1,2,3,4,5,6,7,8],
+    "I": [3,4,5,6]
+  }
+}</pre>
+
+        <h3>Available Venues</h3>
+        <table class="doc-table">
+          <thead><tr><th>Venue</th><th>Layout</th><th>Approx. Capacity</th></tr></thead>
+          <tbody>
+            <tr><td>Exam Hall 1</td><td>Uniform — 11 cols × 11 rows</td><td>121</td></tr>
+            <tr><td>Exam Hall 2</td><td>Irregular</td><td>~100</td></tr>
+            <tr><td>G04/06, G08/10</td><td>Irregular (combined rooms)</td><td>~70 each</td></tr>
+            <tr><td>G05, G09, G11–G17</td><td>Uniform — 6 cols × 5 rows</td><td>30 each</td></tr>
+            <tr><td>G18–G26</td><td>Uniform — alternate cols only</td><td>15 each</td></tr>
+            <tr><td>Lab 02–08</td><td>Uniform — cols A, C, F, H × 5 rows</td><td>20 each</td></tr>
+            <tr><td>F101</td><td>Uniform — 7 cols × 6 rows</td><td>42</td></tr>
+            <tr><td>MSTeam</td><td>Virtual (no seats)</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="doc-section" id="seat-algorithm">
+        <h2>Seat Assignment Algorithm</h2>
+        <p>Triggered from <code>students.html</code> when the user clicks <strong>Assign Seats</strong>. Co-exam matching requires the same date <em>and</em> same start/end time — not just the same date.</p>
+
+        <h3>Algorithm Steps</h3>
+        <ol>
+          <li>Collect co-exams sharing the same venue + date + start/end time.</li>
+          <li>Build a taken-seat map from all co-exams.</li>
+          <li>Sort students alphabetically by last name.</li>
+          <li>Distribute students evenly across assigned venues — first <code>n mod v</code> venues get one extra student.</li>
+          <li>Generate seat labels in column-major order: A1, A2, … An, B1, B2, …</li>
+          <li>Filter out already-taken seats.</li>
+          <li>Assign remaining seats to students in order. Flag a capacity warning if any student remains unassigned.</li>
+        </ol>
+
+        <h3>Optimise Seating Mode</h3>
+        <ul>
+          <li>Students are assigned to <strong>alternate columns</strong> (e.g. A, C, E) so adjacent seats in every row are empty — reducing copying risk.</li>
+          <li>Rooms G19–G26 are excluded because they already define alternate columns only.</li>
+          <li>When multiple modules share a venue, students from different modules are <strong>interleaved column-by-column</strong> so no two adjacent students share the same paper.</li>
+        </ul>
+      </div>
+
+      <div class="doc-section" id="file-sync">
+        <h2>File Sync (File System Access API)</h2>
+        <p>Allows a connected local <code>exams.json</code> file to stay in sync with the browser's working data without manual import/export.</p>
+        <ol>
+          <li>On page load, the app calls <code>_tryRestoreHandle()</code> which reads the <code>FileSystemFileHandle</code> from IndexedDB.</li>
+          <li>It calls <code>queryPermission('readwrite')</code> to verify the user previously granted write access.</li>
+          <li>On every user action, <code>_saveExams()</code> writes to localStorage and fires <code>_syncToFile()</code> (fire-and-forget) to write back to disk.</li>
+        </ol>
+        <p>The file handle is stored in <strong>IndexedDB</strong> rather than localStorage because <code>FileSystemFileHandle</code> objects cannot be serialised to JSON. This allows the handle to survive page refreshes without requiring the user to re-pick the file.</p>
+        <div class="doc-callout warn">
+          <strong>Browser support</strong> — Chrome and Edge only. Firefox and Safari fall back to manual Import / Export JSON buttons.
+        </div>
+      </div>
+
+      <div class="doc-section" id="events">
+        <h2>Event System</h2>
+        <p>Pages communicate reactively via a custom DOM event rather than polling. If two tabs are open (e.g. <code>students.html</code> and <code>schedule.html</code>), a seat assignment in one tab is immediately reflected in the other without a page reload.</p>
+<pre>// Fired by storage.js after every write
+window.dispatchEvent(new CustomEvent('examsUpdated'));
+
+// Listened to by any page that needs to re-render
+window.addEventListener('examsUpdated', () =&gt; renderPage());</pre>
+      </div>
+
+      <div class="doc-section" id="security">
+        <h2>Security & Privacy</h2>
+        <ul>
+          <li><strong>No backend, no accounts, no network calls</strong> — all data stays in the user's browser.</li>
+          <li>Exam and student data never leaves the device unless the user explicitly exports a JSON file or pushes <code>frontend/data/exams.json</code> to GitHub.</li>
+          <li>The File System Access API requires an explicit user gesture (file picker) and grants only the permission level requested (<code>readwrite</code> to the chosen file only).</li>
+        </ul>
+      </div>
+
+    </div><!-- /Tech Docs pane -->
+
+  </div><!-- /.page-container -->
+</div><!-- /.main-content -->
+
+<script src="js/services/storage.js"></script>
+<script src="js/components/confetti-handler.js"></script>
+<script>
+  // ── Tab switching ─────────────────────────────────────────
+  document.querySelectorAll('.doc-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.pane;
+      document.querySelectorAll('.doc-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.doc-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('pane-' + target).classList.add('active');
+      // Persist tab choice
+      try { localStorage.setItem('eau_doc_tab', target); } catch (e) {}
+    });
+  });
+
+  // Restore previous tab
+  try {
+    const saved = localStorage.getItem('eau_doc_tab');
+    if (saved === 'techdocs') {
+      document.querySelector('.doc-tab[data-pane="techdocs"]').click();
+    }
+  } catch (e) {}
+
+  // Smooth scroll for in-page TOC links
+  document.querySelectorAll('.toc-grid a').forEach(a => {
+    a.addEventListener('click', e => {
+      const href = a.getAttribute('href');
+      if (href.startsWith('#')) {
+        const el = document.querySelector(href);
+        if (el) {
+          e.preventDefault();
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+  });
+</script>
+
+</body>
+</html>

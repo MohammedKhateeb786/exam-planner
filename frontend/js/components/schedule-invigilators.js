@@ -74,16 +74,16 @@ function buildProgramTable(title, exams, programId) {
   });
 
   const sortedDates = Object.keys(byDate).sort();
-  let rowsHtml = '';
-
+  let bodyHtml = '';
   sortedDates.forEach((date, dateIdx) => {
     const group     = byDate[date].sort((a, b) => a.startTime.localeCompare(b.startTime));
     const bandClass = `band-${dateIdx % 4}`;
 
+    let groupRows = '';
     group.forEach((exam, i) => {
       const venues      = escHtml(getVenueNames(exam));
       const invigilator = escHtml(exam.invigilatorName || '—');
-      rowsHtml += `
+      groupRows += `
         <tr class="${bandClass}">
           ${i === 0
             ? `<td class="date-cell" rowspan="${group.length}">${escHtml(formatDate(date))}</td>
@@ -99,6 +99,7 @@ function buildProgramTable(title, exams, programId) {
           <td>${escHtml(exam.instructorName)}</td>
         </tr>`;
     });
+    bodyHtml += `<tbody class="day-group">${groupRows}</tbody>`;
   });
 
   const progClass = PROGRAM_CARD_CLASS[programId] || '';
@@ -119,7 +120,7 @@ function buildProgramTable(title, exams, programId) {
               <th>Instructor</th>
             </tr>
           </thead>
-          <tbody>${rowsHtml}</tbody>
+          ${bodyHtml}
         </table>
       </div>
     </div>`;

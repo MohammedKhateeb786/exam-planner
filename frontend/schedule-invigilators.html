@@ -162,10 +162,10 @@
     .schedule-empty-icon { font-size: 40px; margin-bottom: 12px; }
 
     /* ════════════════════════════════════════════════════════
-       PRINT STYLES — A3 Portrait
+       PRINT STYLES — A3 Landscape
     ════════════════════════════════════════════════════════ */
     @media print {
-      @page { size: A3 portrait; margin: 14mm 16mm; }
+      @page { size: A3 landscape; margin: 12mm 14mm; }
 
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
@@ -202,7 +202,10 @@
       .schedule-card > div { overflow: visible !important; }
 
       .schedule-card {
-        width: 100%;
+        width: auto;
+        max-width: 100%;
+        display: table;
+        margin: 0 auto;
         box-shadow: none;
         border: 1.5px solid #7aadd6;
         border-radius: 4px;
@@ -213,6 +216,16 @@
 
       /* Repeat column headers when a table flows across pages */
       .schedule-table thead { display: table-header-group; }
+
+      /* Keep all rows of a single day together; push to next page if needed */
+      .schedule-table tbody.day-group {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      .schedule-table tbody.day-group tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
 
       .schedule-card-header {
         background: #1a3a5c !important;
@@ -227,7 +240,8 @@
         font-size: 8pt;
         white-space: normal;
         border-collapse: collapse;
-        width: 100%;
+        width: auto;
+        margin: 0 auto;
       }
       .schedule-table th {
         font-size: 7pt;
@@ -338,6 +352,7 @@
     <button id="confettiBtn" class="sidebar-icon-btn" title="Celebrate!">🎉</button>
     <button id="leavesBtn" class="sidebar-icon-btn" title="Autumn Leaves!">🍁</button>
     <button id="themeBtn" class="sidebar-icon-btn" title="Switch to Dark Mode">🌙</button>
+    <a href="documentation.html" class="sidebar-icon-btn" title="Technical Documentation & Guidelines" style="text-decoration:none;">ℹ️</a>
   </div>
 
   <div class="sidebar-footer">
@@ -354,7 +369,7 @@
   <div class="topbar no-print">
     <span class="topbar-title">👁️ Schedule (with Invigilators)</span>
     <button class="btn btn-primary btn-sm" onclick="window.print()">
-      🖨️ Print / Save as A3 Portrait PDF
+      🖨️ Print / Save as A3 Landscape PDF
     </button>
     <button class="btn btn-primary btn-sm" id="savePdfBtn" style="margin-left:8px;">
       💾 Save as PDF

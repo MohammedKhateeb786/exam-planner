@@ -26,7 +26,7 @@ function getBrowser() {
  */
 const PAGE_CONFIG = {
   'schedule.html':              { format: 'A3', landscape: false },
-  'schedule-invigilators.html': { format: 'A3', landscape: false },
+  'schedule-invigilators.html': { format: 'A3', landscape: true  },
   'presentation-schedule.html': { format: 'A3', landscape: false },
   'attendance-print.html':      { format: 'A4', landscape: false, waitFor: '#printContent .print-page' },
   'seating-print.html':         { format: 'A4', landscape: false, waitFor: '#printContent .print-page' },
