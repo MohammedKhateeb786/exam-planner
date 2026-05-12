@@ -244,25 +244,31 @@ function renderStudentList() {
   const rows = students.map((s, i) => {
     const flagged = !!s.attendanceWarning;
     const seatHtml = `<span style="font-weight:bold; color:#1a3a5c;">${s.seatAssigned || '—'}</span>`;
+    const venueLabel = s.venueId
+      ? (classroomMap.get(s.venueId)?.name || s.venueId)
+      : '—';
+    const venueHtml = `<span style="font-size:12px; color:#444;">${escHtml(venueLabel)}</span>`;
     const warnBadge = flagged ? ' <span class="pill pill-warn" style="margin-left:6px;">⚠️ Attendance Warning</span>' : '';
     const toggleLabel = flagged ? '✓ Clear Warning' : '🚫 Mark Warning';
     const toggleClass = flagged ? 'btn-outline' : 'btn-warn';
     // Use data-* attributes + a delegated click handler instead of inline
     // onclick so student names containing apostrophes / quotes don't break
     // the JS string literal (e.g. "Moh'd Hussein").
-    const sid  = escHtml(s.studentId);
-    const sname= escHtml(s.studentName);
-    const seat = escHtml(s.seatAssigned || '');
+    const sid    = escHtml(s.studentId);
+    const sname  = escHtml(s.studentName);
+    const seat   = escHtml(s.seatAssigned || '');
+    const venue  = escHtml(s.venueId || '');
     return `
     <tr${flagged ? ' class="row-warn"' : ''}>
       <td>${i + 1}</td>
       <td>${sid}</td>
       <td>${sname}${warnBadge}</td>
+      <td>${venueHtml}</td>
       <td>${seatHtml}</td>
       <td>
         <button class="btn btn-sm btn-outline" data-action="edit-seat"
-                data-student-id="${sid}" data-student-name="${sname}" data-seat="${seat}">
-          ✏️ Edit Seat
+                data-student-id="${sid}" data-student-name="${sname}" data-seat="${seat}" data-venue="${venue}">
+          ✏️ Edit Seat / Venue
         </button>
         <button class="btn btn-sm ${toggleClass}" data-action="toggle-warning"
                 data-student-id="${sid}">
@@ -284,6 +290,7 @@ function renderStudentList() {
             <th>#</th>
             <th>Student ID</th>
             <th>Student Name</th>
+            <th>Venue</th>
             <th>Assigned Seat</th>
             <th>Action</th>
           </tr>
@@ -301,7 +308,7 @@ studentListCont.addEventListener('click', e => {
   const action = btn.dataset.action;
   const sid    = btn.dataset.studentId;
   if (action === 'edit-seat') {
-    openEditSeat(sid, btn.dataset.studentName || '', btn.dataset.seat || '');
+    openEditSeat(sid, btn.dataset.studentName || '', btn.dataset.seat || '', btn.dataset.venue || '');
   } else if (action === 'toggle-warning') {
     toggleWarningClick(sid);
   } else if (action === 'remove-student') {
@@ -425,6 +432,7 @@ saveStudentsBtn.addEventListener('click', () => {
     return;
   }
 
+  if (!requireAuth('save students')) return;
   performReplaceSave();
 });
 
@@ -459,6 +467,7 @@ closeReplaceConfirmModal.addEventListener('click', () => replaceConfirmModal.cla
 cancelReplaceConfirmBtn .addEventListener('click', () => replaceConfirmModal.classList.add('hidden'));
 replaceConfirmModal     .addEventListener('click', e => { if (e.target === replaceConfirmModal) replaceConfirmModal.classList.add('hidden'); });
 confirmReplaceBtn.addEventListener('click', () => {
+  if (!requireAuth('replace all students')) return;
   replaceConfirmModal.classList.add('hidden');
   performReplaceSave();
 });
@@ -469,6 +478,8 @@ addStudentsBtn.addEventListener('click', () => {
     showToast('No students to add.', 'warning');
     return;
   }
+
+  if (!requireAuth('add students')) return;
 
   addStudentsBtn.disabled  = true;
   saveStudentsBtn.disabled = true;
@@ -505,6 +516,7 @@ addStudentsBtn.addEventListener('click', () => {
 // ── Remove Student ────────────────────────────────────────
 function removeStudentClick(studentId) {
   if (!confirm(`Remove student ${studentId} from this exam?`)) return;
+  if (!requireAuth('remove a student')) return;
 
   try {
     const updated = removeStudent(examId, studentId);
@@ -526,6 +538,7 @@ function toggleWarningClick(studentId) {
     ? `Mark ${student.studentName} as Attendance Warning?\n\nThe student keeps their seat assignment. On the attendance sheet, the signature column will display "Attendance Warning" (red). The student will be removed from the seating plan print.`
     : `Clear the Attendance Warning for ${student.studentName}?\n\nThe student will appear normally on the attendance sheet and the seating plan again.`;
   if (!confirm(promptMsg)) return;
+  if (!requireAuth('change attendance warning')) return;
 
   try {
     const result = toggleAttendanceWarning(examId, studentId);
@@ -541,22 +554,43 @@ function toggleWarningClick(studentId) {
 // ── Edit Seat ─────────────────────────────────────────────
 let editSeatStudentId = null;
 
-const editSeatModal     = document.getElementById('editSeatModal');
-const editSeatInput     = document.getElementById('editSeatInput');
-const editSeatError     = document.getElementById('editSeatError');
-const editSeatNameEl    = document.getElementById('editSeatStudentName');
-const editSeatIdEl      = document.getElementById('editSeatStudentId');
-const saveEditSeatBtn   = document.getElementById('saveEditSeatBtn');
-const cancelEditSeatBtn = document.getElementById('cancelEditSeatBtn');
-const closeEditSeatBtn  = document.getElementById('closeEditSeatModal');
+const editSeatModal       = document.getElementById('editSeatModal');
+const editSeatInput       = document.getElementById('editSeatInput');
+const editSeatError       = document.getElementById('editSeatError');
+const editSeatNameEl      = document.getElementById('editSeatStudentName');
+const editSeatIdEl        = document.getElementById('editSeatStudentId');
+const editSeatVenueGroup  = document.getElementById('editSeatVenueGroup');
+const editSeatVenueSelect = document.getElementById('editSeatVenueSelect');
+const saveEditSeatBtn     = document.getElementById('saveEditSeatBtn');
+const clearEditSeatBtn    = document.getElementById('clearEditSeatBtn');
+const cancelEditSeatBtn   = document.getElementById('cancelEditSeatBtn');
+const closeEditSeatBtn    = document.getElementById('closeEditSeatModal');
 
-function openEditSeat(studentId, studentName, currentSeat) {
+function openEditSeat(studentId, studentName, currentSeat, currentVenueId) {
   editSeatStudentId = studentId;
   editSeatNameEl.textContent  = studentName;
   editSeatIdEl.textContent    = studentId;
   editSeatInput.value         = currentSeat || '';
   editSeatError.style.display = 'none';
   editSeatError.textContent   = '';
+
+  // Populate venue dropdown with the exam's venues.
+  const venueIds = getExamVenueIds(exam);
+  editSeatVenueSelect.innerHTML = venueIds.map(vid => {
+    const room = classroomMap.get(vid);
+    const label = room ? `${room.name} (${room.totalSeats} seats)` : vid;
+    return `<option value="${escHtml(vid)}">${escHtml(label)}</option>`;
+  }).join('');
+
+  // Default to current venue, else first venue.
+  const preselected = currentVenueId && venueIds.includes(currentVenueId)
+    ? currentVenueId
+    : (venueIds[0] || '');
+  if (preselected) editSeatVenueSelect.value = preselected;
+
+  // Hide the venue picker entirely when there's nothing to choose from.
+  editSeatVenueGroup.style.display = venueIds.length > 1 ? '' : 'none';
+
   editSeatModal.classList.remove('hidden');
   editSeatInput.focus();
   editSeatInput.select();
@@ -576,32 +610,66 @@ editSeatInput.addEventListener('keydown', e => {
   if (e.key === 'Escape') closeEditSeat();
 });
 
+clearEditSeatBtn.addEventListener('click', () => {
+  const studentName = editSeatNameEl.textContent || 'this student';
+  if (!confirm(`Clear the seat assignment for ${studentName}?\n\nThe student stays in the exam list but their seat will be freed up so you can assign it to someone else.`)) return;
+  if (!requireAuth('clear a seat')) return;
+
+  const newVenueId = editSeatVenueSelect.value || null;
+  clearEditSeatBtn.disabled = true;
+  saveEditSeatBtn.disabled  = true;
+  clearEditSeatBtn.textContent = 'Clearing…';
+  editSeatError.style.display = 'none';
+
+  try {
+    const result = updateSeat(examId, editSeatStudentId, '', newVenueId);
+    if (result && result.error) throw new Error(result.error);
+
+    closeEditSeat();
+    showToast(`Seat cleared for ${studentName}`, 'success');
+
+  } catch (err) {
+    editSeatError.textContent = err.message;
+    editSeatError.style.display = 'block';
+  } finally {
+    clearEditSeatBtn.disabled = false;
+    saveEditSeatBtn.disabled  = false;
+    clearEditSeatBtn.textContent = '🧹 Clear Seat';
+  }
+});
+
 saveEditSeatBtn.addEventListener('click', () => {
-  const newSeat = editSeatInput.value.trim().toUpperCase();
+  const newSeat    = editSeatInput.value.trim().toUpperCase();
+  const newVenueId = editSeatVenueSelect.value || null;
   if (!newSeat) {
     editSeatError.textContent = 'Please enter a seat (e.g. A3).';
     editSeatError.style.display = 'block';
     return;
   }
 
+  if (!requireAuth('change a seat')) return;
+
   saveEditSeatBtn.disabled = true;
   saveEditSeatBtn.textContent = 'Saving…';
   editSeatError.style.display = 'none';
 
   try {
-    const result = updateSeat(examId, editSeatStudentId, newSeat);
+    const result = updateSeat(examId, editSeatStudentId, newSeat, newVenueId);
 
     if (result && result.error) throw new Error(result.error);
 
     closeEditSeat();
-    showToast(`Seat updated to ${newSeat}`, 'success');
+    const venueLabel = newVenueId ? (classroomMap.get(newVenueId)?.name || newVenueId) : '';
+    showToast(venueLabel
+      ? `Seat updated to ${newSeat} in ${venueLabel}`
+      : `Seat updated to ${newSeat}`, 'success');
 
   } catch (err) {
     editSeatError.textContent = err.message;
     editSeatError.style.display = 'block';
   } finally {
     saveEditSeatBtn.disabled = false;
-    saveEditSeatBtn.textContent = '✏️ Update Seat';
+    saveEditSeatBtn.textContent = '✏️ Update';
   }
 });
 
@@ -615,6 +683,8 @@ aiOptimizeBtn.addEventListener('click', () => {
     showToast('No students to optimise. Please add students first.', 'warning');
     return;
   }
+
+  if (!requireAuth('optimise seating')) return;
 
   aiOptimizeBtn.disabled = true;
   aiOptimizeBtn.innerHTML = '<span class="spinner"></span> Optimising…';
@@ -654,6 +724,7 @@ cancelDeleteAllBtn.addEventListener('click',   () => deleteAllModal.classList.ad
 deleteAllModal.addEventListener('click', e => { if (e.target === deleteAllModal) deleteAllModal.classList.add('hidden'); });
 
 confirmDeleteAllBtn.addEventListener('click', () => {
+  if (!requireAuth('delete all students')) return;
   const result = clearStudents(examId);
   if (!result) { showToast('Failed to delete students.', 'error'); return; }
   exam = result;

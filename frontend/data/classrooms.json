@@ -51,6 +51,13 @@
     }
   },
   {
+    "id": "G02",
+    "name": "G02",
+    "totalSeats": 30,
+    "columns": ["A","B","C","D","E","F"],
+    "rows": [1,2,3,4,5]
+  },
+  {
     "id": "G05",
     "name": "G05",
     "totalSeats": 30,

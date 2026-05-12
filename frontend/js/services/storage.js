@@ -13,6 +13,7 @@ const _CLASSROOMS_RAW = [
   {"id":"Exam_Hall_2","name":"Exam Hall 2","columnRows":{"A":[1,2,3,4,5,6,7,8,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12],"C":[1,2,3,4,5,6,7,8,9,10,11,12],"D":[1,2,3,4,5,6,7,8,9,10,11,12],"E":[1,2,3,4,5,6,7,8],"F":[1,2,3,4,5,6,7,8],"G":[1,2,3,4,5,6,7,8],"H":[1,2,3,4,5,6,7,8],"I":[3,4,5,6],"J":[1,2,3,4,5,6],"K":[1,2,3,4]}},
   {"id":"G_08_10","name":"G08/10","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,8,9,10,11,12,13]}},
   {"id":"G_04_06","name":"G04/06","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,8,9,10,11,12,13]}},
+  {"id":"G02","name":"G02","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G05","name":"G05","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G09","name":"G09","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G11","name":"G11","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
@@ -483,7 +484,7 @@ function addStudents(examId, students) {
   return { exam, addedCount: fresh.length, skippedCount: skipped };
 }
 
-function updateSeat(examId, studentId, newSeat) {
+function updateSeat(examId, studentId, newSeat, newVenueId) {
   const exams = getExams();
   const idx   = exams.findIndex(e => e.id === examId);
   if (idx === -1) return { error: 'Exam not found' };
@@ -491,18 +492,42 @@ function updateSeat(examId, studentId, newSeat) {
   const si    = exam.students.findIndex(s => s.studentId === studentId);
   if (si === -1) return { error: 'Student not found' };
 
-  const venueId  = exam.students[si].venueId || _getVenueIds(exam)[0];
+  const examVenueIds = _getVenueIds(exam);
+  const clearSeat = newSeat === null || newSeat === undefined || newSeat === '';
+
+  if (newVenueId && !examVenueIds.includes(newVenueId)) {
+    return { error: `Venue ${newVenueId} is not assigned to this exam` };
+  }
+
+  // Clearing the seat frees it up for another student. Keep the student
+  // in the exam roster but null out the seat assignment.
+  if (clearSeat) {
+    exam.students[si].seatAssigned = null;
+    if (newVenueId) exam.students[si].venueId = newVenueId;
+    exams[idx] = exam;
+    _saveExams(exams);
+    return exam;
+  }
+
+  const venueId = newVenueId || exam.students[si].venueId || examVenueIds[0];
+
+  // Only consider exams in the same venue AND same time slot. Two exams in
+  // the same venue at different times can reuse seat numbers (the room turns
+  // over between sessions). Matches the filter used by _assignSeatsMultiVenue.
   const conflict = exams.find(e => {
     const evids = _getVenueIds(e);
-    if (!evids.includes(venueId) || e.date !== exam.date) return false;
+    if (!evids.includes(venueId)) return false;
+    if (e.date !== exam.date) return false;
+    if (e.startTime !== exam.startTime || e.endTime !== exam.endTime) return false;
     return e.students.some(s => {
       if (e.id === examId && s.studentId === studentId) return false;
       return s.seatAssigned === newSeat && s.venueId === venueId;
     });
   });
-  if (conflict) return { error: `Seat ${newSeat} is already assigned to another student` };
+  if (conflict) return { error: `Seat ${newSeat} is already assigned to another student in this venue at this time` };
 
   exam.students[si].seatAssigned = newSeat;
+  exam.students[si].venueId      = venueId;
   exams[idx] = exam;
   _saveExams(exams);
   return exam;
@@ -748,15 +773,23 @@ function optimizeSeating(examId) {
       processGroup(0, 2, evenCols);
       processGroup(1, 3, oddCols);
 
-      // Modules beyond index 3: fill any remaining unseated slots.
-      if (queues.length > 4) {
-        // Scope `used` to THIS venue only — same seat string in another venue
-        // is a different physical seat and must not be excluded here.
-        const used      = new Set(
-          allAssignments.filter(a => a.venueId === venueId).map(a => a.seat)
-        );
-        const remaining = allSeats.filter(s => !used.has(s));
-        for (let qi = 4; qi < queues.length; qi++) assignSeats(qi, remaining);
+      // Overflow pass: any queue with unseated students (including indices 0-3
+      // whose column group ran out of seats) gets placed into remaining free
+      // seats in this venue. Without this, leftover students keep their stale
+      // seatAssigned and can collide with freshly assigned students.
+      // Scope `used` to THIS venue only — same seat string in another venue
+      // is a different physical seat and must not be excluded here.
+      const usedSeats = new Set(
+        allAssignments.filter(a => a.venueId === venueId).map(a => a.seat)
+      );
+      const remaining = allSeats.filter(s => !usedSeats.has(s));
+      let remainingPtr = 0;
+      for (let qi = 0; qi < queues.length; qi++) {
+        if (ptr[qi] >= queues[qi].length) continue;
+        const slice = remaining.slice(remainingPtr);
+        const before = ptr[qi];
+        assignSeats(qi, slice);
+        remainingPtr += (ptr[qi] - before);
       }
     }
   }
@@ -765,9 +798,13 @@ function optimizeSeating(examId) {
     return { error: venueErrors.length ? venueErrors.join('; ') : 'No students to optimise' };
   }
 
-  // Apply: update seatAssigned + venueId for every student that received an assignment
+  // Apply: update seatAssigned + venueId for every student that received an assignment.
+  // Students in involved exams whose seat lives in one of THIS optimize call's
+  // venues but who didn't get a fresh assignment have their seat cleared, so
+  // stale assignments can't collide with newly placed students.
   const assignmentMap   = new Map(allAssignments.map(a => [`${a.examId}::${a.studentId}`, a]));
   const involvedExamIds = new Set(allAssignments.map(a => a.examId));
+  const venueIdSet      = new Set(validVenueIds);
 
   for (const eid of involvedExamIds) {
     const eIdx = examIndexMap.get(eid);
@@ -775,6 +812,9 @@ function optimizeSeating(examId) {
     exams[eIdx].students = exams[eIdx].students.map(student => {
       const asgn = assignmentMap.get(`${eid}::${student.studentId}`);
       if (asgn) return { ...student, seatAssigned: asgn.seat, venueId: asgn.venueId };
+      if (student.venueId && venueIdSet.has(student.venueId)) {
+        return { ...student, seatAssigned: '', venueId: '' };
+      }
       return student;
     }).sort((a, b) => {
       // Sort by venue order first, then by seat within each venue
