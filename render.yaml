@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: exam-planner
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.1
+      - key: PUPPETEER_SKIP_DOWNLOAD
+        value: "false"
