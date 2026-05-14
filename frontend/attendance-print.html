@@ -202,7 +202,7 @@
     const pageStudents = students.slice(startIdx, startIdx + rowsThisPage);
     const rowsHtml = pageStudents.map((s, i) => {
       const sigCell = s.attendanceWarning
-        ? `<td class="col-sig sig-warn">Attendance Warning</td>`
+        ? `<td class="col-sig sig-warn">Failed Due To Attendance</td>`
         : `<td class="col-sig">&nbsp;</td>`;
       return `
       <tr${s.attendanceWarning ? ' class="row-warn"' : ''}>

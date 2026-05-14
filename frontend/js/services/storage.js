@@ -211,6 +211,7 @@ async function _syncToFile(exams) {
 let _statusDot  = null;
 let _statusText = null;
 let _connectBtn = null;
+let _statusFile = null;
 
 function _setStatus(state, text) {
   if (_statusDot)  { _statusDot.className = 'file-dot file-dot-' + state; }
@@ -224,6 +225,11 @@ function _setStatus(state, text) {
       _connectBtn.textContent = '📂 Connect exams.json';
     }
   }
+  if (_statusFile) {
+    const name = (_fileHandle && _fileHandle.name) ? _fileHandle.name : '';
+    _statusFile.textContent = name;
+    _statusFile.style.display = name ? '' : 'none';
+  }
 }
 
 // Called once on page load to wire up sidebar elements
@@ -231,6 +237,7 @@ function setupFileUI(dotEl, textEl, connectEl, exportEl) {
   _statusDot  = dotEl;
   _statusText = textEl;
   _connectBtn = connectEl;
+  _statusFile = document.getElementById('filePathText');
   if (exportEl) exportEl.addEventListener('click', exportJsonFile);
   if (connectEl) connectEl.addEventListener('click', handleConnectClick);
   _setStatus('none', 'Not connected');

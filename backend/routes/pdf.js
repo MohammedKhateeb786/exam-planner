@@ -10,8 +10,11 @@ let _browserPromise = null;
 function getBrowser() {
   if (!_browserPromise) {
     _browserPromise = puppeteer.launch({
-      headless: 'new',
+      headless: true,
       args: ['--no-sandbox', '--disable-setuid-sandbox']
+    }).catch((err) => {
+      _browserPromise = null;
+      throw err;
     });
   }
   return _browserPromise;
@@ -30,7 +33,7 @@ const PAGE_CONFIG = {
   'presentation-schedule.html': { format: 'A3', landscape: false },
   'attendance-print.html':      { format: 'A4', landscape: false, waitFor: '#printContent .print-page' },
   'seating-print.html':         { format: 'A4', landscape: false, waitFor: '#printContent .print-page' },
-  'invigilator-report.html':    { format: 'A4', landscape: false },
+  'invigilator-report.html':    { format: 'A3', landscape: true  },
   'shared-modules.html':        { format: 'A4', landscape: true  },
   'shared-venues.html':         { format: 'A4', landscape: false }
 };
