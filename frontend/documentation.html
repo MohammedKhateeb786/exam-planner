@@ -373,6 +373,17 @@
         <h2>Getting Started</h2>
         <p>The FOE Exam Planner is a browser-based tool for scheduling exams, assigning seats, and managing invigilators. There is no login and nothing to install — all your data stays on your device.</p>
 
+        <div class="doc-callout warn">
+          <strong>⚠️ Before You Start — Load Your Data File</strong>
+          <p style="margin-top:6px;">The app stores data in your browser's <code>localStorage</code>, which is <strong>specific to each device and browser</strong>. If you are opening the app for the first time, on a new computer, in a different browser, or after clearing your browser data, the schedule will appear empty until you load your data file.</p>
+          <p style="margin-top:8px;"><strong>You must do one of the following every time data is missing:</strong></p>
+          <ul style="margin-top:4px;">
+            <li><strong>📂 Connect exams.json</strong> (Chrome/Edge — recommended) — links a local file so every future change is auto-synced. Do this once per device and the app will remember the file.</li>
+            <li><strong>⬆️ Import JSON</strong> (all browsers) — manually load a previously exported <code>exams.json</code> backup.</li>
+          </ul>
+          <p style="margin-top:8px;">Without loading the file, the schedule, students, invigilators, and venue assignments will <strong>not be visible</strong> — even if the data exists on another machine or in a shared OneDrive/GitHub copy.</p>
+        </div>
+
         <h3>Sidebar Overview</h3>
         <ul>
           <li><strong>Exam Module Entry</strong> — create, edit and delete exam entries</li>
