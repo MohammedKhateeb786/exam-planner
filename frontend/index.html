@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/sidebar.css">
   <script src="js/services/theme.js"></script>
+  <script src="js/services/sidebar-toggle.js"></script>
 </head>
 <body>
 
@@ -89,9 +90,20 @@
   <!-- Top bar -->
   <div class="topbar">
     <span class="topbar-title">Exam Module Entry</span>
-    <button class="btn btn-primary btn-sm" id="openAddExamBtn">
-      ＋ Add Exam Entry
-    </button>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-primary btn-sm" id="optimiseAllBtn" title="Re-optimise seating for every exam, on every day, in every venue">
+        🔀 Optimise All Seating
+      </button>
+      <button class="btn btn-primary btn-sm" id="downloadAllSheetsBtn" title="Download attendance sheets and seating plans for the exams shown, as one ZIP">
+        ⬇️ Download All Sheets
+      </button>
+      <button class="btn btn-red btn-sm" id="openDeleteAllBtn" title="Delete every exam entry">
+        🗑️ Delete All
+      </button>
+      <button class="btn btn-primary btn-sm" id="openAddExamBtn">
+        ＋ Add Exam Entry
+      </button>
+    </div>
   </div>
 
   <div class="page-container">
@@ -193,7 +205,7 @@
           </div>
 
           <div class="form-group form-group-full">
-            <label>Venue(s) * <span class="label-hint">select one or more</span></label>
+            <label>Venue(s) <span class="label-hint">optional — select one or more, or leave blank and assign later</span></label>
             <div id="venueCheckList" class="venue-checklist">
               <span class="loading-venues">Loading venues…</span>
             </div>
@@ -287,9 +299,37 @@
   </div>
 </div>
 
+<!-- ══════════════════════════════════════════════════════════
+     DELETE ALL CONFIRM MODAL
+══════════════════════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="deleteAllModal">
+  <div class="modal">
+    <div class="modal-header" style="background: var(--red);">
+      <span>⚠️ Delete All Exam Entries</span>
+      <button class="modal-close" id="closeDeleteAllModal">&times;</button>
+    </div>
+    <div class="modal-body">
+      <p>This will permanently delete <strong id="deleteAllCount">all</strong> exam entries, including all students, seat allocations and invigilators. This cannot be undone.</p>
+      <p style="margin-top:8px;">Tip: use <strong>⬇️ Export JSON backup</strong> in the sidebar first if you may need this data later.</p>
+      <div class="form-group" style="margin-top:12px;">
+        <label for="deleteAllConfirmInput">Type <strong>DELETE</strong> to confirm</label>
+        <input type="text" id="deleteAllConfirmInput" autocomplete="off">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost btn-sm" id="cancelDeleteAllBtn">Cancel</button>
+      <button class="btn btn-red btn-sm" id="confirmDeleteAllBtn" disabled>Delete All</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast-container"></div>
+<script src="js/services/auth.js"></script>
 <script src="js/services/storage.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="js/components/main.js"></script>
+<script src="js/components/download-all-sheets.js"></script>
+<script src="js/components/optimise-all.js"></script>
 <script src="js/components/confetti-handler.js"></script>
 </body>
 </html>

@@ -93,3 +93,23 @@ After restructuring, automatically audit and fix all `import` / `require` / `<sc
 ---
 
 *This SOP was created on 2026-04-14 and applies to all projects in this workspace.*
+
+---
+
+## Claude Workflow Rules
+
+Paste the block below into any project's `CLAUDE.md` to enforce consistent behavior.
+
+```markdown
+## Claude Workflow Rules (ALWAYS follow these)
+
+1. **TODO list**: When given a set of tasks, ALWAYS create a numbered TODO list in chat before starting. Mark each item `[ ]` pending → `[x]` done as you complete them. Update it in chat as tasks are completed.
+2. **No code previews in chat**: NEVER show code diffs, code blocks, or change previews in chat. Make changes silently with tools. Report outcomes in plain text only (e.g. "Added X to Y").
+3. **No tool narration**: NEVER describe tool operations in chat. Do not say "Reading file…", "I'll use Edit to…", etc. Make changes silently and report the outcome only.
+```
+
+### Additional rules to consider per project
+
+- **Minimal comments**: Default to no comments. Only add one when the WHY is non-obvious (hidden constraint, subtle invariant, bug workaround). Never restate what the code does.
+- **Scope discipline**: Don't add features, refactor, or abstract beyond the task. A bug fix doesn't need surrounding cleanup.
+- **Security defaults**: Validate only at system boundaries (user input, external APIs). Never introduce XSS, injection, or OWASP Top 10 issues.

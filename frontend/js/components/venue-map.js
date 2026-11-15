@@ -105,6 +105,35 @@ function isSharedVenueId(id) {
   return SHARED_VENUE_IDS.has(id) || labVenueIds.has(id);
 }
 
+/* ── Venue scope: 'all' venues in use, or 'shared' only ── */
+const SCOPE_KEY = 'eau_venue_map_scope';
+let venueScope = 'all';
+try { if (localStorage.getItem(SCOPE_KEY) === 'shared') venueScope = 'shared'; } catch {}
+
+function isVenueInScope(id) {
+  return venueScope === 'all' || isSharedVenueId(id);
+}
+
+function setupScopeToggle() {
+  const group = document.getElementById('venueScope');
+  if (!group) return;
+  const sync = () => {
+    group.querySelectorAll('.filter-chip').forEach(b =>
+      b.classList.toggle('active', b.dataset.scope === venueScope));
+    const header = document.getElementById('scheduleCardHeader');
+    if (header) header.textContent = venueScope === 'all' ? 'Schedule by Venue (all venues in use)' : 'Schedule by Shared Venue';
+  };
+  group.addEventListener('click', e => {
+    const btn = e.target.closest('.filter-chip');
+    if (!btn || btn.dataset.scope === venueScope) return;
+    venueScope = btn.dataset.scope;
+    try { localStorage.setItem(SCOPE_KEY, venueScope); } catch {}
+    sync();
+    refresh();
+  });
+  sync();
+}
+
 /* ── State ────────────────────────────────────────────── */
 let allExams      = [];
 let allClassrooms = [];
@@ -122,7 +151,7 @@ function buildSlots(exams) {
     if (!venueIds.length) continue;
     if (!exam.date || !exam.startTime || !exam.endTime) continue;
     for (const vid of venueIds) {
-      if (!isSharedVenueId(vid)) continue;
+      if (!isVenueInScope(vid)) continue;
       const key = `${exam.date}|${exam.startTime}|${exam.endTime}|${vid}`;
       if (!map.has(key)) {
         map.set(key, {
@@ -138,10 +167,12 @@ function buildSlots(exams) {
       map.get(key).exams.push(exam);
     }
   }
-  // Sort: date asc, then startTime asc, then venueName asc
+  // Sort: date, startTime, endTime, then venueName — endTime keeps each
+  // time slot's rows contiguous so the merged (rowspan) time cell lines up.
   return [...map.values()].sort((a, b) => {
     if (a.date !== b.date)           return a.date.localeCompare(b.date);
     if (a.startTime !== b.startTime) return a.startTime.localeCompare(b.startTime);
+    if (a.endTime !== b.endTime)     return a.endTime.localeCompare(b.endTime);
     return a.venueName.localeCompare(b.venueName);
   });
 }
@@ -150,7 +181,7 @@ function buildSlots(exams) {
 function renderTable() {
   const tbody = document.getElementById('scheduleTableBody');
   if (!allSlots.length) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:#888;font-style:italic;">No exams in shared venues yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:#888;font-style:italic;">No exams in ${venueScope === 'all' ? 'any venue' : 'shared venues'} yet.</td></tr>`;
     return;
   }
 
@@ -425,6 +456,7 @@ function refresh() {
     allClassrooms.filter(c => (c.name || '').toLowerCase().includes('lab')).map(c => c.id)
   );
 
+  setupScopeToggle();
   refresh();
   window.addEventListener('examsUpdated', refresh);
 })();

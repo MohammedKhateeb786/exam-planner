@@ -13,8 +13,9 @@
   --topbar-bg:  #1C1C1E;
 }
 
+/* clip (not hidden) so the page stays the scroll container and the sticky top bar works */
 html, body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 
@@ -31,8 +32,80 @@ html, body {
   z-index: 200;
   overflow-y: auto;
   overflow-x: hidden;
-  transition: background-color 0.3s ease;
+  /* Hidden off-screen by default — opened with the ☰ button (sidebar-toggle.js) */
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: background-color 0.3s ease, transform 0.25s ease, visibility 0.25s;
 }
+
+body.sidebar-open .sidebar {
+  transform: translateX(0);
+  visibility: visible;
+  box-shadow: 4px 0 18px rgba(0,0,0,0.3);
+}
+
+/* Dimmed backdrop behind the open sidebar; click to close */
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  z-index: 199;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+body.sidebar-open .sidebar-backdrop {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ── ☰ Menu toggle button ────────────────────────────────── */
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sidebar-toggle-btn {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(255,255,255,0.08);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.sidebar-toggle-btn:hover { background: rgba(255,255,255,0.2); }
+
+.sidebar-toggle-btn span {
+  display: block;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+
+/* Pages without a top bar get a floating button */
+.sidebar-toggle-floating {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 201;
+  background: var(--topbar-bg);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+
+body.sidebar-open .sidebar-toggle-floating { left: calc(var(--sidebar-width) + 8px); }
 
 /* Logo / brand area */
 .sidebar-brand {
@@ -194,12 +267,12 @@ html, body {
   line-height: 1.6;
 }
 
-/* ── Main content shifts right ───────────────────────────── */
+/* ── Main content uses the full width (sidebar overlays it) ─ */
 .main-content {
-  margin-left: var(--sidebar-width);
-  width: calc(100% - var(--sidebar-width));
+  margin-left: 0;
+  width: 100%;
   min-width: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -255,6 +328,7 @@ html, body {
 .file-dot-synced      { background: #2ecc71; }
 .file-dot-needs-perm  { background: #f39c12; }
 .file-dot-none        { background: rgba(255,255,255,0.25); }
+.file-dot-error       { background: #e74c3c; }
 
 .sidebar-file-btns {
   display: flex;
@@ -284,11 +358,6 @@ html, body {
   color: #fff;
 }
 
-/* ── Narrow screens: collapse sidebar ───────────────────── */
-@media (max-width: 768px) {
-  .sidebar { width: 0; overflow: hidden; }
-  .main-content { margin-left: 0; width: 100%; }
-}
 
 /* ── Sidebar icon action bar ─────────────────────────────── */
 .sidebar-icon-bar {

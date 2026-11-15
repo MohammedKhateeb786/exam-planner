@@ -695,17 +695,25 @@ aiOptimizeBtn.addEventListener('click', () => {
 
     if (data.error) throw new Error(data.error);
 
+    const sideBySide = data.sideBySide || [];
+    const sideBySideHtml = sideBySide.length ? `
+        <div class="alert alert-warning" style="margin-top:8px; font-size:12px;">
+          <strong>⚠ Same-module students are still seated side by side</strong> (room too full to separate them):
+          <ul style="margin:6px 0 0 18px;">${sideBySide.map(w => `<li>${escHtml(w)}</li>`).join('')}</ul>
+        </div>` : '';
+
     aiResult.style.display = 'block';
     aiResult.innerHTML = `
       <div class="ai-result-box">
-        <div class="ai-result-title">✅ Seating Optimised</div>
+        <div class="ai-result-title">${sideBySide.length ? '⚠️ Seating Optimised with warnings' : '✅ Seating Optimised'}</div>
         <p style="font-size:13px; color:#333; margin-bottom:8px;">${data.message}</p>
         <p style="font-size:12px; color:#555;">
           ${data.assignments.length} seat assignments applied. Students from different modules are now interleaved.
-        </p>
+        </p>${sideBySideHtml}
       </div>`;
 
-    showToast('✓ Seating optimised successfully!', 'success');
+    if (sideBySide.length) showToast('Seating optimised, but some same-module students are side by side — see details', 'warning', 8000);
+    else showToast('✓ Seating optimised successfully!', 'success');
 
   } catch (err) {
     aiResult.style.display = 'block';

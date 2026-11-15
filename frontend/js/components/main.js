@@ -403,10 +403,6 @@ submitExamBtn.addEventListener('click', () => {
   }
 
   const selectedVenueIds = getCheckedVenueIds();
-  if (selectedVenueIds.length === 0) {
-    showToast('Please select at least one venue.', 'warning');
-    return;
-  }
 
   const selectedPrograms = getCheckedProgramIds();
   if (selectedPrograms.length === 0) {
@@ -520,6 +516,56 @@ confirmDeleteBtn.addEventListener('click', () => {
   } finally {
     confirmDeleteBtn.disabled = false;
     confirmDeleteBtn.innerHTML = 'Delete';
+  }
+});
+
+// ── Delete All Modal ──────────────────────────────────────
+const deleteAllModal        = document.getElementById('deleteAllModal');
+const openDeleteAllBtn      = document.getElementById('openDeleteAllBtn');
+const closeDeleteAllModal   = document.getElementById('closeDeleteAllModal');
+const cancelDeleteAllBtn    = document.getElementById('cancelDeleteAllBtn');
+const confirmDeleteAllBtn   = document.getElementById('confirmDeleteAllBtn');
+const deleteAllConfirmInput = document.getElementById('deleteAllConfirmInput');
+const deleteAllCountEl      = document.getElementById('deleteAllCount');
+
+function openDeleteAll() {
+  const count = getExams().length;
+  if (count === 0) {
+    showToast('There are no exam entries to delete');
+    return;
+  }
+  deleteAllCountEl.textContent = `all ${count}`;
+  deleteAllConfirmInput.value = '';
+  confirmDeleteAllBtn.disabled = true;
+  deleteAllModal.classList.remove('hidden');
+  deleteAllConfirmInput.focus();
+}
+
+function closeDeleteAll() {
+  deleteAllModal.classList.add('hidden');
+  deleteAllConfirmInput.value = '';
+}
+
+openDeleteAllBtn.addEventListener('click', openDeleteAll);
+closeDeleteAllModal.addEventListener('click', closeDeleteAll);
+cancelDeleteAllBtn.addEventListener('click', closeDeleteAll);
+deleteAllModal.addEventListener('click', (e) => { if (e.target === deleteAllModal) closeDeleteAll(); });
+deleteAllConfirmInput.addEventListener('input', () => {
+  confirmDeleteAllBtn.disabled = deleteAllConfirmInput.value.trim() !== 'DELETE';
+});
+
+confirmDeleteAllBtn.addEventListener('click', () => {
+  if (deleteAllConfirmInput.value.trim() !== 'DELETE') return;
+  if (!requireAuth('delete all exam entries')) return;
+
+  try {
+    const count = deleteAllExams();
+    allExams = [];
+    renderExamList();
+    showToast(`Deleted ${count} exam entr${count === 1 ? 'y' : 'ies'}`, 'success');
+    closeDeleteAll();
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
   }
 });
 

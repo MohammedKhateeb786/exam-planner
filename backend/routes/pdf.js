@@ -119,4 +119,63 @@ router.post('/', async (req, res) => {
   }
 });
 
+/**
+ * Batch render — used by "Download All Sheets" on the exam list.
+ * Body: { exams, presentations, jobs: [{ page, examId }] }
+ * Reuses one tab (data injected once) and returns each PDF as base64:
+ *   { results: [{ page, examId, pdf } | { page, examId, error }] }
+ * The client sends small batches so it can show progress and build the ZIP.
+ */
+router.post('/batch', async (req, res) => {
+  const { exams, presentations, jobs } = req.body || {};
+  if (!Array.isArray(exams)) return res.status(400).json({ error: 'Body must include exams array' });
+  if (!Array.isArray(jobs))  return res.status(400).json({ error: 'Body must include jobs array' });
+
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const results = [];
+
+  let pdfPage;
+  try {
+    const browser = await getBrowser();
+    pdfPage = await browser.newPage();
+
+    await pdfPage.goto(`${origin}/index.html`, { waitUntil: 'domcontentloaded' });
+    await pdfPage.evaluate((examsKey, presKey, ex, pr) => {
+      localStorage.setItem(examsKey, JSON.stringify(ex || []));
+      if (Array.isArray(pr)) localStorage.setItem(presKey, JSON.stringify(pr));
+    }, EXAMS_KEY, PRESENTATIONS_KEY, exams, presentations);
+    await pdfPage.emulateMediaType('print');
+
+    for (const job of jobs) {
+      const { page: targetPage, examId } = job || {};
+      const cfg = PAGE_CONFIG[targetPage];
+      if (!cfg || !examId) {
+        results.push({ page: targetPage, examId, error: 'Invalid job' });
+        continue;
+      }
+      try {
+        await pdfPage.goto(`${origin}/${targetPage}?examId=${encodeURIComponent(examId)}`, { waitUntil: 'networkidle0' });
+        if (cfg.waitFor) await pdfPage.waitForSelector(cfg.waitFor, { timeout: 10000 }).catch(() => {});
+        const pdf = await pdfPage.pdf({
+          format: cfg.format,
+          landscape: !!cfg.landscape,
+          printBackground: true,
+          preferCSSPageSize: true
+        });
+        const buf = Buffer.isBuffer(pdf) ? pdf : Buffer.from(pdf);
+        results.push({ page: targetPage, examId, pdf: buf.toString('base64') });
+      } catch (err) {
+        results.push({ page: targetPage, examId, error: err.message });
+      }
+    }
+
+    res.json({ results });
+  } catch (err) {
+    console.error('[pdf] batch generation failed:', err);
+    res.status(500).json({ error: 'PDF generation failed', detail: err.message });
+  } finally {
+    if (pdfPage) await pdfPage.close().catch(() => {});
+  }
+});
+
 module.exports = router;

@@ -12,7 +12,7 @@ const _CLASSROOMS_RAW = [
   {"id":"Exam_Hall_1","name":"Exam Hall 1","columns":["A","B","C","D","E","F","G","H","I","J","K"],"rows":[1,2,3,4,5,6,7,8,9,10,11]},
   {"id":"Exam_Hall_2","name":"Exam Hall 2","columnRows":{"A":[1,2,3,4,5,6,7,8,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12],"C":[1,2,3,4,5,6,7,8,9,10,11,12],"D":[1,2,3,4,5,6,7,8,9,10,11,12],"E":[1,2,3,4,5,6,7,8],"F":[1,2,3,4,5,6,7,8],"G":[1,2,3,4,5,6,7,8],"H":[1,2,3,4,5,6,7,8],"I":[3,4,5,6],"J":[1,2,3,4,5,6],"K":[1,2,3,4]}},
   {"id":"G_08_10","name":"G08/10","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,8,9,10,11,12,13]}},
-  {"id":"G_04_06","name":"G04/06","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,8,9,10,11,12,13]}},
+  {"id":"G_04_06","name":"G04/06","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"G":[1,2,3,4,5,6,8,9,10,11,12,13]}},
   {"id":"G02","name":"G02","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G05","name":"G05","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G09","name":"G09","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
@@ -40,6 +40,7 @@ const _CLASSROOMS_RAW = [
   {"id":"Lab_07","name":"Lab 07","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
   {"id":"Lab_08","name":"Lab 08","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
   {"id":"F101","name":"F101","columns":["A","B","C","D","E","F","G"],"rows":[1,2,3,4,5,6]},
+  {"id":"F16","name":"F16","columns":["A","C","E"],"rows":[1,2,3,4,5]},
   {"id":"MSTeam","name":"MSTeam","columns":[],"rows":[]},
   {"id":"Aerodynamics_Workshop","name":"Aerodynamics Workshop","columns":[],"rows":[]}
 ];
@@ -155,8 +156,69 @@ function getExams() {
 
 function _saveExams(exams) {
   localStorage.setItem(_LS_KEY, JSON.stringify(exams));
-  _syncToFile(exams);   // fire-and-forget write to file
+  if (_SERVER_SYNC) _queueServerSave();   // auto-save to data/exams.json via local server
+  else _syncToFile(exams);                // fire-and-forget write to connected file
   window.dispatchEvent(new CustomEvent('examsUpdated'));
+}
+
+// ── Local server auto-save ────────────────────────────────
+// When the app is opened from the local Express server (npm start),
+// data/exams.json is the source of truth: it is loaded on every page
+// open and every change is written straight back to it.
+const _SERVER_SYNC = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const _UNSAVED_KEY = 'eau_exam_planner_unsaved';   // set while changes are not yet in the file
+const _RETRY_MS    = 10000;
+
+let _serverSaving  = false;
+let _serverPending = false;
+let _retryTimer    = null;
+
+async function _queueServerSave() {
+  localStorage.setItem(_UNSAVED_KEY, '1');
+  if (_serverSaving) { _serverPending = true; return; }
+  _serverSaving = true;
+  clearTimeout(_retryTimer);
+  try {
+    do {
+      _serverPending = false;
+      // Always send the latest copy, so rapid edits collapse into one write
+      const res = await fetch('/api/exams', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: localStorage.getItem(_LS_KEY) || '[]'
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error || res.statusText);
+      }
+    } while (_serverPending);
+    localStorage.removeItem(_UNSAVED_KEY);
+    _setStatus('synced', '✓ Saved to exams.json');
+  } catch {
+    _setStatus('error', '⚠ Not saved — is the server running?');
+    _retryTimer = setTimeout(_queueServerSave, _RETRY_MS);
+  } finally {
+    _serverSaving = false;
+  }
+}
+
+async function _loadFromServer() {
+  // Changes made while the server was down win over the file — push them first
+  if (localStorage.getItem(_UNSAVED_KEY)) { await _queueServerSave(); return; }
+  try {
+    const res = await fetch('/api/exams', { cache: 'no-store' });
+    if (!res.ok) throw new Error(res.statusText);
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error('exams.json is not a list');
+    const text = JSON.stringify(data);
+    if (text !== localStorage.getItem(_LS_KEY)) {
+      localStorage.setItem(_LS_KEY, text);
+      window.dispatchEvent(new CustomEvent('examsUpdated'));
+    }
+    _setStatus('synced', '✓ Connected to exams.json');
+  } catch {
+    _setStatus('error', '⚠ Server offline — browser copy only');
+  }
 }
 
 // ── File System Access API ────────────────────────────────
@@ -212,12 +274,16 @@ let _statusDot  = null;
 let _statusText = null;
 let _connectBtn = null;
 let _statusFile = null;
+let _lastStatus = null;
 
 function _setStatus(state, text) {
+  _lastStatus = [state, text];
   if (_statusDot)  { _statusDot.className = 'file-dot file-dot-' + state; }
   if (_statusText) { _statusText.textContent = text; }
   if (_connectBtn) {
-    if (state === 'needs-perm') {
+    if (_SERVER_SYNC) {
+      _connectBtn.textContent = '🔄 Reload from exams.json';
+    } else if (state === 'needs-perm') {
       _connectBtn.textContent = '🔑 Reconnect to file';
     } else if (state === 'synced') {
       _connectBtn.textContent = '📂 Change file';
@@ -226,7 +292,8 @@ function _setStatus(state, text) {
     }
   }
   if (_statusFile) {
-    const name = (_fileHandle && _fileHandle.name) ? _fileHandle.name : '';
+    const name = _SERVER_SYNC ? 'frontend/data/exams.json'
+      : (_fileHandle && _fileHandle.name) ? _fileHandle.name : '';
     _statusFile.textContent = name;
     _statusFile.style.display = name ? '' : 'none';
   }
@@ -240,10 +307,13 @@ function setupFileUI(dotEl, textEl, connectEl, exportEl) {
   _statusFile = document.getElementById('filePathText');
   if (exportEl) exportEl.addEventListener('click', exportJsonFile);
   if (connectEl) connectEl.addEventListener('click', handleConnectClick);
-  _setStatus('none', 'Not connected');
+  // Keep whatever status the load already reached (it may finish before the page wires up)
+  if (_lastStatus) _setStatus(..._lastStatus);
+  else _setStatus('none', 'Not connected');
 }
 
 async function handleConnectClick() {
+  if (_SERVER_SYNC) { await _loadFromServer(); return; }
   if (!window.showOpenFilePicker) {
     // Fallback for browsers without File System Access API
     importJsonFile(() => {
@@ -420,9 +490,14 @@ function updateExam(id, payload) {
     instructorName:  payload.instructorName  ?? cur.instructorName,
     invigilatorName: payload.invigilatorName ?? cur.invigilatorName,
     venueIds,
-    venueId:         venueIds[0]             || cur.venueId || '',
+    venueId:         venueIds[0]             || '',
     programs:        Array.isArray(payload.programs) ? payload.programs : (payload.program ? [payload.program] : (Array.isArray(cur.programs) ? cur.programs : (cur.program ? [cur.program] : [])))
   };
+  // Venues assigned for the first time (exam was created without one) →
+  // seat the students already imported.
+  if (_getVenueIds(cur).length === 0 && venueIds.length > 0 && (updated.students || []).length > 0) {
+    updated.students = _assignSeatsMultiVenue(updated, exams);
+  }
   exams[idx] = updated;
   _saveExams(exams);
   return updated;
@@ -435,6 +510,12 @@ function deleteExam(id) {
   exams.splice(idx, 1);
   _saveExams(exams);
   return true;
+}
+
+function deleteAllExams() {
+  const count = getExams().length;
+  _saveExams([]);
+  return count;
 }
 
 // ── CRUD — Students ───────────────────────────────────────
@@ -588,11 +669,36 @@ function toggleAttendanceWarning(examId, studentId) {
 // Venues whose physical layout already enforces separation (e.g. columns are
 // already A,C,E) — skip the alternate-column stride so all columns are used.
 const _NO_ALTERNATE_VENUES = new Set([
-  'G19','G20','G21','G22','G23','G24','G25','G26','MSTeam','Aerodynamics_Workshop'
+  'G19','G20','G21','G22','G23','G24','G25','G26','F16','MSTeam','Aerodynamics_Workshop'
 ]);
 
+// Exams optimised together with `exam`: same module code, date and time slot,
+// AND sharing at least one venue (program-split entries of one sitting).
+// Same-code exams in different rooms (e.g. separate sections) stay separate.
+function _moduleGroup(exams, exam) {
+  const key    = exam.moduleCode || exam.id;
+  const venues = new Set(_getVenueIds(exam));
+  return exams.filter(e =>
+    e.id === exam.id || (
+      (e.moduleCode || e.id) === key &&
+      e.date      === exam.date      &&
+      e.startTime === exam.startTime &&
+      e.endTime   === exam.endTime   &&
+      _getVenueIds(e).some(v => venues.has(v))
+    )
+  );
+}
+
 function optimizeSeating(examId) {
-  const exams        = getExams();
+  const exams  = getExams();
+  const result = _optimizeSeatingIn(exams, examId);
+  if (result.success) _saveExams(exams);
+  return result;
+}
+
+// Core of optimizeSeating: mutates `exams` in place and does NOT save, so
+// optimizeAllSeating can run many passes and save once at the end.
+function _optimizeSeatingIn(exams, examId) {
   const classrooms   = getClassrooms();
   const examIdx      = exams.findIndex(e => e.id === examId);
   if (examIdx === -1) return { error: 'Exam not found' };
@@ -606,9 +712,9 @@ function optimizeSeating(examId) {
   const validVenueIds = venueIds.filter(id => classroomMap.has(id));
   if (validVenueIds.length === 0) return { error: 'Venue not found' };
 
-  // Per-venue set of seats locked by other exams that overlap this exam's
-  // time window but are NOT co-exams (different start/end). Co-exams are
-  // re-distributed together below; non-co-exam overlaps must be respected
+  // Per-venue map (seat → module) of seats locked by other exams that overlap
+  // this exam's time window but are NOT co-exams (different start/end). Co-exams
+  // are re-distributed together below; non-co-exam overlaps must be respected
   // so optimize never overwrites their existing seat assignments.
   const blockedByVenue = new Map();
   for (const e of exams) {
@@ -623,21 +729,17 @@ function optimizeSeating(examId) {
       if (!s.seatAssigned) continue;
       const seatVenueId = s.venueId || e.venueId || null;
       if (!seatVenueId || !validVenueIds.includes(seatVenueId)) continue;
-      if (!blockedByVenue.has(seatVenueId)) blockedByVenue.set(seatVenueId, new Set());
-      blockedByVenue.get(seatVenueId).add(s.seatAssigned);
+      if (!blockedByVenue.has(seatVenueId)) blockedByVenue.set(seatVenueId, new Map());
+      blockedByVenue.get(seatVenueId).set(s.seatAssigned, e.moduleCode || e.id);
     }
   }
 
   // Collect ALL students from this module (merges program-split entries).
   // Sort alphabetically by last name — venue assignment is redone from scratch
   // so the current venueId on each student is intentionally ignored here.
-  const thisModuleKey = exam.moduleCode || exam.id;
-  const thisModuleExams = exams.filter(e =>
-    (e.moduleCode || e.id) === thisModuleKey &&
-    e.date      === exam.date      &&
-    e.startTime === exam.startTime &&
-    e.endTime   === exam.endTime
-  );
+  const thisModuleKey   = exam.moduleCode || exam.id;
+  const thisModuleExams = _moduleGroup(exams, exam);
+  const thisGroupIds    = new Set(thisModuleExams.map(e => e.id));
   const allModuleStudents = thisModuleExams
     .flatMap(e => e.students.map(s => ({ ...s, examId: e.id })))
     .sort((a, b) => (a.studentName || '').localeCompare(b.studentName || ''));
@@ -669,12 +771,15 @@ function optimizeSeating(examId) {
     // Their venueId is trusted as-is — they're managed by their own optimize call.
     const otherQueues = new Map();
     for (const e of exams) {
+      if (thisGroupIds.has(e.id)) continue;
       const mKey = e.moduleCode || e.id;
-      if (mKey === thisModuleKey) continue;
       if (!_getVenueIds(e).includes(venueId)) continue;
       if (e.date !== exam.date || e.startTime !== exam.startTime || e.endTime !== exam.endTime) continue;
+      // Students with no room yet (e.g. added after the last optimise) belong
+      // to their exam's first venue — include them so they get a seat too.
+      const homeVenue = _getVenueIds(e)[0];
       const vStudents = e.students
-        .filter(s => s.venueId === venueId)
+        .filter(s => s.venueId === venueId || (!s.venueId && venueId === homeVenue))
         .map(s => ({ ...s, examId: e.id }));
       if (!vStudents.length) continue;
       if (!otherQueues.has(mKey)) otherQueues.set(mKey, []);
@@ -686,13 +791,14 @@ function optimizeSeating(examId) {
 
     // Build queue list: sort all modules by student count descending so the
     // largest module gets the lowest column index (most columns when uneven).
+    // Each queue carries its module key so neighbours can be compared.
     const allQueues = [];
-    if (thisVenueStudents.length > 0) allQueues.push(thisVenueStudents);
-    for (const q of otherQueues.values()) allQueues.push(q);
+    if (thisVenueStudents.length > 0) allQueues.push(Object.assign(thisVenueStudents, { mKey: thisModuleKey }));
+    for (const [mKey, q] of otherQueues) allQueues.push(Object.assign(q, { mKey }));
     const queues = allQueues.sort((a, b) => b.length - a.length);
     if (queues.length === 0) continue;
 
-    const blocked      = blockedByVenue.get(venueId) || new Set();
+    const blocked      = blockedByVenue.get(venueId) || new Map();
     const totalInVenue = queues.reduce((s, q) => s + q.length, 0);
     const allSeatsRaw  = _generateAllSeats(classroom);
     const allSeats     = allSeatsRaw.filter(s => !blocked.has(s));
@@ -704,30 +810,13 @@ function optimizeSeating(examId) {
 
     const columns       = classroom.columnRows ? Object.keys(classroom.columnRows) : classroom.columns;
     const skipAlternate = _NO_ALTERNATE_VENUES.has(venueId);
+    const rowsOf        = col => classroom.columnRows ? classroom.columnRows[col] : classroom.rows;
 
-    // Assign `seatList` to queue[qIdx] starting where the pointer left off.
-    // Returns the number of seats consumed from seatList.
-    const ptr = queues.map(() => 0);
-    const assignSeats = (qIdx, seatList) => {
-      if (qIdx >= queues.length) return 0;
-      let count = 0;
-      for (const seat of seatList) {
-        if (ptr[qIdx] >= queues[qIdx].length) break;
-        const s = queues[qIdx][ptr[qIdx]];
-        allAssignments.push({ examId: s.examId, studentId: s.studentId, seat, venueId });
-        ptr[qIdx]++;
-        count++;
-      }
-      return count;
-    };
-
-    // Build all seats for given columns, all rows in order.
-    // Skip seats blocked by overlapping non-co-exams in this venue.
+    // Free (non-blocked) seats of the given columns, column-major order.
     const buildAllSeats = (cols) => {
       const seats = [];
       for (const col of cols) {
-        const rows = classroom.columnRows ? classroom.columnRows[col] : classroom.rows;
-        for (const row of rows) {
+        for (const row of rowsOf(col)) {
           const seat = `${col}${row}`;
           if (!blocked.has(seat)) seats.push(seat);
         }
@@ -735,69 +824,198 @@ function optimizeSeating(examId) {
       return seats;
     };
 
+    // Pick `count` free seats spread evenly over `cols`, so a small group in
+    // a big room is not packed to one side: each column gets a share in
+    // proportion to its free seats (largest remainder), and within a column
+    // the chosen rows are spaced evenly from the front. Column-major order.
+    const spreadSeats = (cols, count) => {
+      const free  = cols.map(col => buildAllSeats([col]));
+      const total = free.reduce((s, f) => s + f.length, 0);
+      if (count >= total) return free.flat();
+      const exact  = free.map(f => count * f.length / total);
+      const quotas = exact.map(Math.floor);
+      let rest = count - quotas.reduce((s, q) => s + q, 0);
+      const byRemainder = exact.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]);
+      for (let k = 0; rest > 0; k++, rest--) quotas[byRemainder[k % byRemainder.length][1]]++;
+      return free.flatMap((f, i) => {
+        const q = Math.min(quotas[i], f.length);
+        return Array.from({ length: q }, (_, k) => f[Math.floor(k * f.length / q)]);
+      });
+    };
+
+    // A plan is a list of { student, seat }. Queues are alphabetical and
+    // seats column-major, so each module stays in name order front to back.
+    const planSequential = (qIdx, seatList, ptr, plan) => {
+      for (const seat of seatList) {
+        if (ptr[qIdx] >= queues[qIdx].length) break;
+        plan.push({ student: queues[qIdx][ptr[qIdx]++], seat, mKey: queues[qIdx].mKey });
+      }
+    };
+
+    // Overflow: any student the rule could not place goes to any free seat
+    // (the side-by-side check reports the resulting pairs). Without this,
+    // leftovers would keep a stale seatAssigned and could collide.
+    const planOverflow = (ptr, plan) => {
+      const used = new Set(plan.map(p => p.seat));
+      const remaining = allSeats.filter(s => !used.has(s));
+      for (let qi = 0; qi < queues.length; qi++) {
+        const before = plan.length;
+        planSequential(qi, remaining, ptr, plan);
+        remaining.splice(0, plan.length - before);
+      }
+    };
+
+    // Rule: never seat a student directly beside (same row, neighbouring
+    // column) a student of the same module — including students of
+    // overlapping exams already locked in this venue. Walk `seatList` column
+    // by column, front to back. Each seat keeps the module of the previous
+    // seat in its column when allowed (tidy column blocks); otherwise it takes
+    // the module with the most students left. A seat where no module is
+    // allowed stays empty.
+    const planNeighbourRule = (seatList) => {
+      const ptr  = queues.map(() => 0);
+      const plan = [];
+      const seatModule = new Map(blocked);   // seat → module key
+      const wanted = new Set(seatList);
+      for (let ci = 0; ci < columns.length; ci++) {
+        const col  = columns[ci];
+        const prev = ci > 0 ? columns[ci - 1] : null;
+        let above = -1;
+        for (const row of rowsOf(col)) {
+          const seat = `${col}${row}`;
+          if (blocked.has(seat)) { above = -1; continue; }
+          if (!wanted.has(seat)) continue;
+          const leftModule = prev ? seatModule.get(`${prev}${row}`) : undefined;
+          const allowed = qi => ptr[qi] < queues[qi].length && queues[qi].mKey !== leftModule;
+          let pick = above >= 0 && allowed(above) ? above : -1;
+          if (pick < 0) {
+            for (let qi = 0; qi < queues.length; qi++) {
+              if (!allowed(qi)) continue;
+              const left = queues[qi].length - ptr[qi];
+              if (pick < 0 || left > queues[pick].length - ptr[pick]) pick = qi;
+            }
+          }
+          if (pick >= 0) {
+            plan.push({ student: queues[pick][ptr[pick]++], seat, mKey: queues[pick].mKey });
+            seatModule.set(seat, queues[pick].mKey);
+          }
+          above = pick;
+        }
+      }
+      planOverflow(ptr, plan);
+      return plan;
+    };
+
+    // Column split: put every module wholly on the even or the odd columns,
+    // choosing the split whose fuller side is least full, then spread each
+    // side over its columns (modules one after another, in name order).
+    // Returns null when no split fits.
+    const planColumnSplit = () => {
+      const evenCols = columns.filter((_, ci) => ci % 2 === 0);
+      const oddCols  = columns.filter((_, ci) => ci % 2 === 1);
+      const evenCap  = buildAllSeats(evenCols).length;
+      const oddCap   = buildAllSeats(oddCols).length;
+      if (!evenCap || !oddCap || queues.length > 12) return null;
+      let best = null;
+      for (let mask = 0; mask < (1 << queues.length); mask++) {
+        let evenLoad = 0, oddLoad = 0;
+        queues.forEach((q, qi) => { if (mask & (1 << qi)) oddLoad += q.length; else evenLoad += q.length; });
+        if (evenLoad > evenCap || oddLoad > oddCap) continue;
+        const fullness = Math.max(evenLoad / evenCap, oddLoad / oddCap);
+        if (!best || fullness < best.fullness) best = { mask, evenLoad, oddLoad, fullness };
+      }
+      if (!best) return null;
+      const ptr  = queues.map(() => 0);
+      const plan = [];
+      const fillSide = (cols, load, onOdd) => {
+        const seats = spreadSeats(cols, load);
+        let used = 0;
+        queues.forEach((q, qi) => {
+          if (Boolean(best.mask & (1 << qi)) !== onOdd) return;
+          const before = plan.length;
+          planSequential(qi, seats.slice(used), ptr, plan);
+          used += plan.length - before;
+        });
+      };
+      fillSide(evenCols, best.evenLoad, false);
+      fillSide(oddCols,  best.oddLoad,  true);
+      planOverflow(ptr, plan);
+      return plan;
+    };
+
+    // Same-module side-by-side pairs a plan would create (blocked seats included).
+    const countPairs = (plan) => {
+      const seatModule = new Map(blocked);
+      for (const p of plan) seatModule.set(p.seat, p.mKey);
+      let pairs = 0;
+      for (let ci = 1; ci < columns.length; ci++) {
+        for (const row of rowsOf(columns[ci])) {
+          const m = seatModule.get(`${columns[ci]}${row}`);
+          if (m && seatModule.get(`${columns[ci - 1]}${row}`) === m) pairs++;
+        }
+      }
+      return pairs;
+    };
+
+    let plan;
     if (queues.length === 1) {
       // ── Single module ────────────────────────────────────────
-      // Fill alternate columns (all rows), spill into remaining columns if needed.
+      // Use alternate columns (A, C, E …), spread evenly across all of them;
+      // spill into the in-between columns only if the room is too full.
       const altCols    = skipAlternate ? columns : columns.filter((_, ci) => ci % 2 === 0);
       const nonAltCols = skipAlternate ? []      : columns.filter((_, ci) => ci % 2 === 1);
-      assignSeats(0, buildAllSeats(altCols));
-      assignSeats(0, buildAllSeats(nonAltCols));
+      const ptr = [0];
+      plan = [];
+      planSequential(0, spreadSeats(altCols, totalInVenue), ptr, plan);
+      planSequential(0, buildAllSeats(nonAltCols), ptr, plan);
+
+      // When an overlapping exam already occupies seats here, its students can
+      // act as separators: try the neighbour rule too and keep whichever
+      // layout leaves the fewest same-module side-by-side pairs.
+      if (!skipAlternate && blocked.size) {
+        for (const alt of [planNeighbourRule(spreadSeats(columns, totalInVenue)), planNeighbourRule(allSeats)]) {
+          if (countPairs(alt) < countPairs(plan)) plan = alt;
+        }
+      }
 
     } else if (skipAlternate) {
-      // ── Exempt venues (G19–G26) ──────────────────────────────
-      // Physical layout already provides column separation; interleave row-by-row.
+      // ── Exempt venues (G19–G26 …) ────────────────────────────
+      // Physical layout already provides column separation; interleave
+      // modules seat by seat over a spread-out set of seats.
+      const ptr = queues.map(() => 0);
+      plan = [];
       let qi = 0;
-      for (const seat of allSeats) {
+      for (const seat of spreadSeats(columns, totalInVenue)) {
         let tries = 0;
         while (tries < queues.length && ptr[qi] >= queues[qi].length) {
           qi = (qi + 1) % queues.length;
           tries++;
         }
         if (tries === queues.length) break;
-        const s = queues[qi][ptr[qi]];
-        allAssignments.push({ examId: s.examId, studentId: s.studentId, seat, venueId });
-        ptr[qi]++;
+        plan.push({ student: queues[qi][ptr[qi]++], seat, mKey: queues[qi].mKey });
         qi = (qi + 1) % queues.length;
       }
+      planOverflow(ptr, plan);
 
     } else {
       // ── Multiple modules, normal venue ───────────────────────
-      // Queues sorted largest-first: M0 > M1 > M2 > M3 …
-      //   M0 + M2  →  even-indexed columns (A, C, E, …)  — all rows
-      //   M1 + M3  →  odd-indexed  columns (B, D, F, …)  — all rows
-      // Primary fills its column group first; secondary fills same group after.
+      // Candidates, best first on ties:
+      //   1. Column split — give each module either the even (A, C, E …) or
+      //      odd (B, D, F …) columns, then spread each side over its columns.
+      //      Neighbouring columns then always hold different modules.
+      //   2. Spread seats over the whole room + neighbour rule.
+      //   3. Packed (front-first) + neighbour rule — for very full rooms.
+      // The one with the fewest same-module side-by-side pairs wins.
+      const candidates = [];
+      const split = planColumnSplit();
+      if (split) candidates.push(split);
+      candidates.push(planNeighbourRule(spreadSeats(columns, totalInVenue)));
+      candidates.push(planNeighbourRule(allSeats));
+      plan = candidates.reduce((best, c) => countPairs(c) < countPairs(best) ? c : best);
+    }
 
-      const evenCols = columns.filter((_, ci) => ci % 2 === 0);
-      const oddCols  = columns.filter((_, ci) => ci % 2 === 1);
-
-      const processGroup = (primaryIdx, secondaryIdx, cols) => {
-        if (primaryIdx >= queues.length || cols.length === 0) return;
-        const seats = buildAllSeats(cols);
-        const used  = assignSeats(primaryIdx, seats);
-        assignSeats(secondaryIdx, seats.slice(used));
-      };
-
-      processGroup(0, 2, evenCols);
-      processGroup(1, 3, oddCols);
-
-      // Overflow pass: any queue with unseated students (including indices 0-3
-      // whose column group ran out of seats) gets placed into remaining free
-      // seats in this venue. Without this, leftover students keep their stale
-      // seatAssigned and can collide with freshly assigned students.
-      // Scope `used` to THIS venue only — same seat string in another venue
-      // is a different physical seat and must not be excluded here.
-      const usedSeats = new Set(
-        allAssignments.filter(a => a.venueId === venueId).map(a => a.seat)
-      );
-      const remaining = allSeats.filter(s => !usedSeats.has(s));
-      let remainingPtr = 0;
-      for (let qi = 0; qi < queues.length; qi++) {
-        if (ptr[qi] >= queues[qi].length) continue;
-        const slice = remaining.slice(remainingPtr);
-        const before = ptr[qi];
-        assignSeats(qi, slice);
-        remainingPtr += (ptr[qi] - before);
-      }
+    for (const p of plan) {
+      allAssignments.push({ examId: p.student.examId, studentId: p.student.studentId, seat: p.seat, venueId });
     }
   }
 
@@ -835,17 +1053,140 @@ function optimizeSeating(examId) {
     });
   }
 
-  _saveExams(exams);
+  const sideBySide = _sideBySideWarnings(
+    _findSideBySide(exams, exam.date, exam.startTime, exam.endTime, validVenueIds)
+  );
 
   const warnSuffix = venueErrors.length ? ` (warnings: ${venueErrors.join('; ')})` : '';
   return {
     success: true,
     message: `Seating optimized across ${validVenueIds.length} venue(s) — ${allAssignments.length} students redistributed evenly and seated in alternate columns${warnSuffix}`,
-    assignments: allAssignments
+    assignments: allAssignments,
+    venueErrors,
+    sideBySide
   };
 }
 
-// ── Auto-init: try to restore file handle silently ────────
+// Same-module students seated directly beside each other (same row,
+// neighbouring columns) in the given venues, across every exam overlapping
+// the slot. Venues in _NO_ALTERNATE_VENUES are skipped — their columns are
+// physically separated already.
+function _findSideBySide(exams, date, startTime, endTime, venueIds) {
+  const classroomMap = new Map(getClassrooms().map(c => [c.id, c]));
+  const pairs = [];
+  for (const venueId of venueIds) {
+    const room = classroomMap.get(venueId);
+    if (!room || _NO_ALTERNATE_VENUES.has(venueId)) continue;
+    const seatModule = new Map();
+    for (const e of exams) {
+      if (e.date !== date || !(e.startTime < endTime && startTime < e.endTime)) continue;
+      for (const s of e.students || []) {
+        if (s.venueId === venueId && s.seatAssigned) seatModule.set(s.seatAssigned, e.moduleCode || e.id);
+      }
+    }
+    const cols = room.columnRows ? Object.keys(room.columnRows) : room.columns;
+    for (let ci = 1; ci < cols.length; ci++) {
+      const rows = room.columnRows ? room.columnRows[cols[ci]] : room.rows;
+      for (const row of rows) {
+        const left  = `${cols[ci - 1]}${row}`;
+        const right = `${cols[ci]}${row}`;
+        const m = seatModule.get(right);
+        if (m && seatModule.get(left) === m) {
+          pairs.push({ date, venueId, venueName: room.name, module: m, seats: `${left}/${right}` });
+        }
+      }
+    }
+  }
+  return pairs;
+}
+
+// One readable line per venue + module, e.g. "G08/10 — EAE2810 side by side at D6/E6, D7/E7"
+function _sideBySideWarnings(pairs, withDate) {
+  const byKey = new Map();
+  for (const p of pairs) {
+    const key = `${withDate ? p.date + ' ' : ''}${p.venueName} — ${p.module}`;
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key).push(p.seats);
+  }
+  return [...byKey].map(([key, seats]) => `${key} side by side at ${seats.join(', ')}`);
+}
+
+// Optimise every exam on every day in every venue in one go.
+// Runs the per-module optimiser once per module group (see _moduleGroup),
+// in chronological order. Each pass re-lays out every venue it touches
+// (including other modules already seated there), so after all passes every
+// venue/slot is consistently interleaved. Saves once at the end.
+function optimizeAllSeating() {
+  const exams = getExams();
+
+  const groups  = [];
+  const covered = new Set();
+  for (const e of exams) {
+    if (covered.has(e.id)) continue;
+    if (!e.students || e.students.length === 0) continue;
+    if (_getVenueIds(e).length === 0) continue;
+    _moduleGroup(exams, e).forEach(g => covered.add(g.id));
+    groups.push(e);
+  }
+  if (groups.length === 0) return { error: 'No exams with students and venues to optimise' };
+
+  const ordered = groups.sort((a, b) =>
+    (a.date || '').localeCompare(b.date || '') ||
+    (a.startTime || '').localeCompare(b.startTime || '') ||
+    (a.moduleCode || '').localeCompare(b.moduleCode || '')
+  );
+
+  let optimised = 0;
+  const failures = [];
+  const warnings = new Set();
+  for (const e of ordered) {
+    const r = _optimizeSeatingIn(exams, e.id);
+    const label = `${e.moduleCode || e.examName || e.id} (${e.date} ${e.startTime})`;
+    if (r.success) {
+      optimised++;
+      (r.venueErrors || []).forEach(w => warnings.add(`${e.date} ${e.startTime} — ${w}`));
+    } else {
+      failures.push(`${label}: ${r.error}`);
+    }
+  }
+
+  if (optimised > 0) _saveExams(exams);
+
+  // Side-by-side check on the FINAL layout (later passes re-lay out venues,
+  // so per-pass results would be stale). Overlapping slots can report the
+  // same pair twice — dedupe by date + venue + seats.
+  const seenPairs = new Set();
+  const sideBySidePairs = [];
+  const slots = new Set(ordered.map(e => [e.date, e.startTime, e.endTime].join('|')));
+  for (const slot of slots) {
+    const [date, startTime, endTime] = slot.split('|');
+    const slotVenues = [...new Set(exams
+      .filter(e => e.date === date && e.startTime === startTime && e.endTime === endTime)
+      .flatMap(e => _getVenueIds(e)))];
+    for (const p of _findSideBySide(exams, date, startTime, endTime, slotVenues)) {
+      const key = `${p.date}|${p.venueId}|${p.seats}`;
+      if (seenPairs.has(key)) continue;
+      seenPairs.add(key);
+      sideBySidePairs.push(p);
+    }
+  }
+  const sideBySide = _sideBySideWarnings(sideBySidePairs, true);
+
+  const days   = new Set(ordered.map(e => e.date)).size;
+  const venues = new Set(ordered.flatMap(e => _getVenueIds(e))).size;
+  const seated = exams.reduce((n, e) => n + (e.students || []).filter(s => s.seatAssigned).length, 0);
+  const unseated = exams.reduce((n, e) =>
+    n + (_getVenueIds(e).length ? (e.students || []).filter(s => !s.seatAssigned).length : 0), 0);
+
+  return {
+    success: optimised > 0,
+    optimised, total: ordered.length, days, venues, seated, unseated,
+    failures, warnings: [...warnings], sideBySide
+  };
+}
+
+// ── Auto-init: load from the local server, else restore file handle silently ─
 (async () => {
-  await _tryRestoreHandle();
+  if (_SERVER_SYNC) await _loadFromServer();
+  else await _tryRestoreHandle();
 })();

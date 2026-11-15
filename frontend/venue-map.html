@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/sidebar.css">
   <script src="js/services/theme.js"></script>
+  <script src="js/services/sidebar-toggle.js"></script>
   <style>
     /* ── Page bar ── */
     .page-bar {
@@ -359,6 +360,10 @@
       <span class="stat-chip">Venues in use: <strong id="usedVenuesCount">—</strong></span>
       <span class="stat-chip">Seated students: <strong id="seatedStudentsCount">—</strong></span>
     </div>
+    <div id="venueScope" class="filter-chip-group" role="group" aria-label="Venues shown">
+      <button type="button" class="filter-chip active" data-scope="all">All venues</button>
+      <button type="button" class="filter-chip" data-scope="shared">Shared only</button>
+    </div>
   </div>
 
   <div class="vm-content">
@@ -367,7 +372,7 @@
       <!-- ── Left: Schedule by venue ──────────────────────── -->
       <div class="vm-left">
         <div class="vm-card">
-          <div class="vm-card-header">Schedule by Shared Venue</div>
+          <div class="vm-card-header" id="scheduleCardHeader">Schedule by Venue</div>
           <div style="overflow-x:auto; overflow-y:auto; max-height:calc(100vh - 200px);">
             <table class="vm-table">
               <thead>

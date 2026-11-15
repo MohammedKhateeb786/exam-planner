@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/sidebar.css">
   <script src="js/services/theme.js"></script>
+  <script src="js/services/sidebar-toggle.js"></script>
   <style>
     /* ── Documentation page styling ─────────────────────────── */
     .doc-hero {
@@ -455,6 +456,9 @@
         <h3>Optimise Seating</h3>
         <p>Available when multiple exams share a venue and time slot. Click <strong>"🔀 Optimise Seating for All Exams in This Venue"</strong>. Students are placed in alternate columns (A, C, E…) and modules are interleaved column-by-column so adjacent students never share the same exam paper — reducing copying risk.</p>
 
+        <h3>Optimise All Seating</h3>
+        <p>On the Exam Module Entry page, <strong>"🔀 Optimise All Seating"</strong> runs the same optimisation for every exam, on every day, in every venue in one go (list filters are ignored). All current seat assignments, including manual edits, are replaced. Venues without enough seats are listed in the result message.</p>
+
         <div class="doc-callout">
           <strong>Note</strong> — Rooms G19–G26 are excluded from alternate-column placement because they already define alternate columns only.
         </div>
@@ -793,6 +797,7 @@
             <tr><td>G04/06, G08/10</td><td>Irregular (combined rooms)</td><td>~70 each</td></tr>
             <tr><td>G05, G09, G11–G17</td><td>Uniform — 6 cols × 5 rows</td><td>30 each</td></tr>
             <tr><td>G18–G26</td><td>Uniform — alternate cols only</td><td>15 each</td></tr>
+            <tr><td>F16</td><td>Uniform — alternate cols only</td><td>15</td></tr>
             <tr><td>Lab 02–08</td><td>Uniform — cols A, C, F, H × 5 rows</td><td>20 each</td></tr>
             <tr><td>F101</td><td>Uniform — 7 cols × 6 rows</td><td>42</td></tr>
             <tr><td>MSTeam</td><td>Virtual (no seats)</td><td>0</td></tr>

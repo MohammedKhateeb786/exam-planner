@@ -231,7 +231,8 @@
       const venueIds = exam.venueIds && exam.venueIds.length > 0 ? exam.venueIds : (exam.venueId ? [exam.venueId] : []);
 
       let pagesHtml = '';
-      for (const venueId of venueIds) {
+      // No venue yet → one sheet covering all students, venue left blank
+      for (const venueId of (venueIds.length ? venueIds : [null])) {
         const venueClassroom = classrooms.find(c => c.id === venueId);
         const seatableStudents = (exam.students || []).filter(s => !s.attendanceWarning);
         const venueStudents  = venueIds.length > 1
@@ -246,6 +247,11 @@
           const rowsThisPage = p === 1 ? FIRST_PAGE_ROWS : ROWS_PER_PAGE;
           pagesHtml += buildSeatingPage(exam, venueClassroom || classroom, sorted, p, totalPages, startIdx, rowsThisPage);
         }
+      }
+
+      // No students yet → still print a blank sheet with the exam details
+      if (!pagesHtml) {
+        pagesHtml = buildSeatingPage(exam, classrooms.find(c => c.id === venueIds[0]) || classroom, [], 1, 1, 0, FIRST_PAGE_ROWS);
       }
 
       document.getElementById('loadingMsg').style.display = 'none';

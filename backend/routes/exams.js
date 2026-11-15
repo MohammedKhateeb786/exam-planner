@@ -10,11 +10,22 @@ const CLASSROOMS_FILE = path.join(__dirname, '../../frontend/data/classrooms.jso
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function readExams() {
-  return JSON.parse(fs.readFileSync(EXAMS_FILE, 'utf8'));
+  if (!fs.existsSync(EXAMS_FILE)) return [];
+  const text = fs.readFileSync(EXAMS_FILE, 'utf8');
+  return text.trim() ? JSON.parse(text) : [];
 }
 
+// Write to a temp file then rename, so a crash mid-write never leaves a
+// half-written exams.json behind.
 function writeExams(data) {
-  fs.writeFileSync(EXAMS_FILE, JSON.stringify(data, null, 2), 'utf8');
+  const tmp = EXAMS_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmp, EXAMS_FILE);
+}
+
+function isLoopback(req) {
+  const ip = req.socket.remoteAddress || '';
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
 }
 
 function readClassrooms() {
@@ -116,6 +127,19 @@ router.get('/', (req, res) => {
     res.json(readExams());
   } catch (err) {
     res.status(500).json({ error: 'Failed to read exams' });
+  }
+});
+
+// PUT /api/exams — replace the whole list (frontend auto-save).
+// Local machine only: the hosted copy's disk is not the user's file.
+router.put('/', (req, res) => {
+  if (!isLoopback(req)) return res.status(403).json({ error: 'File save is only available on localhost' });
+  if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Expected an array of exams' });
+  try {
+    writeExams(req.body);
+    res.json({ success: true, count: req.body.length });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to write exams.json: ' + err.message });
   }
 });
 
