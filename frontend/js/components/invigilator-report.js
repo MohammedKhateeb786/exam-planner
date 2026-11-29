@@ -32,6 +32,11 @@ function getDayName(dateStr) {
   return days[new Date(dateStr).getDay()];
 }
 
+function formatTimeRange(start, end) {
+  if (!start && !end) return '—';
+  return end ? `${start} – ${end}` : start;
+}
+
 function escHtml(str) {
   return String(str || '').replace(/[&<>"']/g, c => ({
     '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
@@ -71,14 +76,17 @@ function getInvigilatorsForVenue(invigilatorStr, venueId, venueName) {
     if (m) {
       anyTagged = true;
       const name = m[1].trim();
-      const ref  = m[2].trim();
+      // Tag may carry a time slot: "(G21, 09:00-10:35)" — venue first, then time
+      const parts = m[2].split(',');
+      const ref  = parts[0].trim();
+      const slot = parts.slice(1).join(',').trim().replace(/\s*-\s*/, '–');
       const refU = ref.toUpperCase();
       const vidU = (venueId   || '').toUpperCase();
       const vnmU = (venueName || '').toUpperCase();
       if (refU === vidU || refU === vnmU ||
           refU.replace(/[ _-]/g, '') === vidU.replace(/[ _-]/g, '') ||
           refU.replace(/[ _-]/g, '') === vnmU.replace(/[ _-]/g, '')) {
-        tagged.push(name);
+        tagged.push(slot ? `${name} (${slot})` : name);
       }
     } else {
       untagged.push(t);
@@ -118,6 +126,7 @@ function buildRows(filtered) {
         date:       exam.date || '',
         day:        exam.date ? getDayName(exam.date) : '',
         startTime:  exam.startTime || '',
+        endTime:    exam.endTime || '',
         venueId:    '',
         venueName:  '—',
         moduleCode: exam.moduleCode || '',
@@ -132,6 +141,7 @@ function buildRows(filtered) {
         date:       exam.date || '',
         day:        exam.date ? getDayName(exam.date) : '',
         startTime:  exam.startTime || '',
+        endTime:    exam.endTime || '',
         venueId:    vid,
         venueName:  vname,
         moduleCode: exam.moduleCode || '',
@@ -156,14 +166,15 @@ function buildRows(filtered) {
 function computeMerges(rows) {
   // Each row keeps a reference to the rowspan to use for each column,
   // or 0 if it should be skipped (because a previous row spans here).
-  const cols = ['date', 'day', 'venue', 'module', 'invigilator'];
-  const out = rows.map(() => ({ date:1, day:1, venue:1, module:1, invigilator:1 }));
+  const cols = ['date', 'day', 'venue', 'time', 'module', 'invigilator'];
+  const out = rows.map(() => ({ date:1, day:1, venue:1, time:1, module:1, invigilator:1 }));
 
   function key(r, col) {
     if (col === 'date')        return r.date;
     if (col === 'day')         return r.date; // day depends on date
     if (col === 'venue')       return r.date + '||' + r.venueName;
-    if (col === 'module')      return r.date + '||' + r.venueName + '||' + r.moduleCode + '||' + r.moduleName;
+    if (col === 'time')        return r.date + '||' + r.venueName + '||' + r.startTime + '||' + r.endTime;
+    if (col === 'module')      return r.date + '||' + r.venueName + '||' + r.startTime + '||' + r.endTime + '||' + r.moduleCode + '||' + r.moduleName;
     if (col === 'invigilator') return r.date + '||' + r.venueName + '||' + r.invigilator;
     return '';
   }
@@ -242,6 +253,9 @@ function renderReport() {
     if (m.venue > 0) {
       bodyHtml += `<td class="venue-cell" rowspan="${m.venue}">${escHtml(r.venueName)}</td>`;
     }
+    if (m.time > 0) {
+      bodyHtml += `<td class="time-cell" rowspan="${m.time}">${escHtml(formatTimeRange(r.startTime, r.endTime))}</td>`;
+    }
     if (m.module > 0) {
       const code = escHtml(r.moduleCode);
       const name = escHtml(r.moduleName);
@@ -271,6 +285,7 @@ function renderReport() {
           <col class="col-date">
           <col class="col-day">
           <col class="col-venue">
+          <col class="col-time">
           <col class="col-module">
           <col class="col-invigilator">
         </colgroup>
@@ -279,6 +294,7 @@ function renderReport() {
             <th>Date</th>
             <th>Day</th>
             <th>Venue</th>
+            <th>Time</th>
             <th>Module Code &amp; Name</th>
             <th>Invigilator(s)</th>
           </tr>

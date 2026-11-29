@@ -73,9 +73,10 @@
     }
     .report-table colgroup col.col-date        { width: 11%; }
     .report-table colgroup col.col-day         { width: 9%;  }
-    .report-table colgroup col.col-venue       { width: 11%; }
-    .report-table colgroup col.col-module      { width: 35%; }
-    .report-table colgroup col.col-invigilator { width: 34%; }
+    .report-table colgroup col.col-venue       { width: 10%; }
+    .report-table colgroup col.col-time        { width: 11%; }
+    .report-table colgroup col.col-module      { width: 30%; }
+    .report-table colgroup col.col-invigilator { width: 29%; }
 
     .report-table thead tr {
       background: var(--blue-mid);
@@ -111,6 +112,11 @@
       text-align: center;
       white-space: nowrap;
       background: rgba(122, 173, 214, 0.10);
+    }
+    .report-table .time-cell {
+      font-weight: 600;
+      text-align: center;
+      white-space: nowrap;
     }
     .report-table .module-cell {
       white-space: normal;
@@ -222,7 +228,8 @@
       }
       .report-table .date-cell,
       .report-table .day-cell,
-      .report-table .venue-cell {
+      .report-table .venue-cell,
+      .report-table .time-cell {
         white-space: nowrap;
       }
       .report-table thead { display: table-header-group; }

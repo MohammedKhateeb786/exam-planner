@@ -17,7 +17,7 @@ const _CLASSROOMS_RAW = [
   {"id":"G05","name":"G05","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G09","name":"G09","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G11","name":"G11","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
-  {"id":"G12","name":"G12","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
+  {"id":"G12","name":"G12","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5,6]},
   {"id":"G13","name":"G13","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G14","name":"G14","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G15","name":"G15","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
@@ -32,6 +32,7 @@ const _CLASSROOMS_RAW = [
   {"id":"G24","name":"G24","columns":["A","C","E"],"rows":[1,2,3,4,5]},
   {"id":"G25","name":"G25","columns":["A","C","E"],"rows":[1,2,3,4,5]},
   {"id":"G26","name":"G26","columns":["A","C","E"],"rows":[1,2,3,4,5]},
+  {"id":"Lab_01","name":"Lab 01","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
   {"id":"Lab_02","name":"Lab 02","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
   {"id":"Lab_03","name":"Lab 03","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
   {"id":"Lab_04","name":"Lab 04","columns":["A","C","F","H"],"rows":[1,2,3,4,5]},
@@ -533,8 +534,11 @@ function saveStudents(examId, students) {
   }));
   exam.students = _assignSeatsMultiVenue(exam, exams);
   exams[idx] = exam;
+  // Linked parts: re-seat all parts together so seats match across parts.
+  const linked = _linkedGroup(exams, exam);
+  if (linked) _optimizeLinkedIn(exams, linked);
   _saveExams(exams);
-  return exam;
+  return exams[idx];
 }
 
 // Append new students, deduping by studentId. Existing seat assignments are
@@ -590,6 +594,11 @@ function updateSeat(examId, studentId, newSeat, newVenueId) {
   // Clearing the seat frees it up for another student. Keep the student
   // in the exam roster but null out the seat assignment.
   if (clearSeat) {
+    // Linked parts: clear the student's seat in every part they sit.
+    for (const p of (_linkedGroup(exams, exam) || [exam])) {
+      const s = (p.students || []).find(x => x.studentId === studentId);
+      if (s && p !== exam) s.seatAssigned = null;
+    }
     exam.students[si].seatAssigned = null;
     if (newVenueId) exam.students[si].venueId = newVenueId;
     exams[idx] = exam;
@@ -598,6 +607,28 @@ function updateSeat(examId, studentId, newSeat, newVenueId) {
   }
 
   const venueId = newVenueId || exam.students[si].venueId || examVenueIds[0];
+
+  // Multi-part module: the student keeps one seat across every part they sit,
+  // so check and apply the change in all of those parts.
+  const linked = _linkedGroup(exams, exam);
+  if (linked) {
+    const mine = linked.filter(p => (p.students || []).some(s => s.studentId === studentId));
+    const ids  = new Set(linked.map(p => p.id));
+    for (const p of mine) {
+      if (!_getVenueIds(p).includes(venueId)) return { error: `Venue ${venueId} is not assigned to linked part ${p.moduleCode}` };
+      const clash = exams.find(e => e.date === p.date && e.startTime < p.endTime && p.startTime < e.endTime &&
+        (e.students || []).some(s => s.seatAssigned === newSeat && s.venueId === venueId &&
+          !(ids.has(e.id) && s.studentId === studentId)));
+      if (clash) return { error: `Seat ${newSeat} is taken in ${venueId} during ${p.moduleCode} (by ${clash.moduleCode})` };
+    }
+    for (const p of mine) {
+      const s = p.students.find(x => x.studentId === studentId);
+      s.seatAssigned = newSeat;
+      s.venueId      = venueId;
+    }
+    _saveExams(exams);
+    return exams[idx];
+  }
 
   // Only consider exams in the same venue AND same time slot. Two exams in
   // the same venue at different times can reuse seat numbers (the room turns
@@ -629,7 +660,9 @@ function removeStudent(examId, studentId) {
   const before = exam.students.length;
   exam.students = exam.students.filter(s => s.studentId !== studentId);
   if (exam.students.length === before) return null;
-  if (_getVenueIds(exam).length > 0) exam.students = _assignSeatsMultiVenue(exam, exams);
+  // Linked parts: leave everyone else where they are (re-seating this part
+  // alone would break same-seat-in-every-part).
+  if (_getVenueIds(exam).length > 0 && !_linkedGroup(exams, exam)) exam.students = _assignSeatsMultiVenue(exam, exams);
   exams[idx] = exam;
   _saveExams(exams);
   return exam;
@@ -669,7 +702,7 @@ function toggleAttendanceWarning(examId, studentId) {
 // Venues whose physical layout already enforces separation (e.g. columns are
 // already A,C,E) — skip the alternate-column stride so all columns are used.
 const _NO_ALTERNATE_VENUES = new Set([
-  'G19','G20','G21','G22','G23','G24','G25','G26','F16','MSTeam','Aerodynamics_Workshop'
+  'G18','G19','G20','G21','G22','G23','G24','G25','G26','F16','MSTeam','Aerodynamics_Workshop'
 ]);
 
 // Exams optimised together with `exam`: same module code, date and time slot,
@@ -687,6 +720,235 @@ function _moduleGroup(exams, exam) {
       _getVenueIds(e).some(v => venues.has(v))
     )
   );
+}
+
+// ── Linked parts (multi-part AME modules) ─────────────────
+// Parts of one MOD module sat on the same day share a base code: MOD7M + MOD7E,
+// MOD9M_GCAA + MOD9M_EASA + MOD9E, MOD10M_GCAA … MOD10E_EASA, and the EASA
+// audit sheets MOD8 + MOD8M_EASA, MOD16 + MOD16M_EASA (one paper, two sheets).
+// A student must keep the SAME venue and seat in every part they sit, even a
+// resit student who sits only some of the parts.
+function _linkedBase(code) {
+  const m = /^(MOD\d+)/i.exec(code || '');
+  return m ? m[1].toUpperCase() : null;
+}
+
+// Parts linked to `exam` (same date, same base code, connected through shared
+// venues — separate sections in other rooms stay separate). Null when the
+// exam has no other part.
+function _linkedGroup(exams, exam) {
+  const base = _linkedBase(exam.moduleCode);
+  if (!base || _getVenueIds(exam).length === 0) return null;
+  const cands = exams.filter(e => e.date === exam.date && _linkedBase(e.moduleCode) === base && _getVenueIds(e).length);
+  const group = [exam];
+  const venues = new Set(_getVenueIds(exam));
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const e of cands) {
+      if (group.includes(e) || !_getVenueIds(e).some(v => venues.has(v))) continue;
+      group.push(e);
+      _getVenueIds(e).forEach(v => venues.add(v));
+      grew = true;
+    }
+  }
+  const parts = new Set(group.map(e => `${e.moduleCode}|${e.startTime}|${e.endTime}`));
+  return parts.size > 1 ? group : null;
+}
+
+// Ids of every exam that belongs to a multi-part linked group.
+function _linkedExamIds(exams) {
+  const ids = new Set();
+  for (const e of exams) {
+    if (ids.has(e.id)) continue;
+    const g = _linkedGroup(exams, e);
+    if (g) g.forEach(x => ids.add(x.id));
+  }
+  return ids;
+}
+
+// `count` free seats of `cols`, spread evenly (same idea as spreadSeats in
+// _optimizeSeatingIn): per-column share by free seats, rows evenly spaced.
+function _spreadFreeSeats(classroom, cols, blocked, count) {
+  const rowsOf = col => classroom.columnRows ? classroom.columnRows[col] : classroom.rows;
+  const free  = cols.map(col => rowsOf(col).map(r => `${col}${r}`).filter(s => !blocked.has(s)));
+  const total = free.reduce((s, f) => s + f.length, 0);
+  if (count >= total) return free.flat();
+  const exact  = free.map(f => count * f.length / total);
+  const quotas = exact.map(Math.floor);
+  let rest = count - quotas.reduce((s, q) => s + q, 0);
+  const byRemainder = exact.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]);
+  for (let k = 0; rest > 0; k++, rest--) quotas[byRemainder[k % byRemainder.length][1]]++;
+  return free.flatMap((f, i) => {
+    const q = Math.min(quotas[i], f.length);
+    return Array.from({ length: q }, (_, k) => f[Math.floor(k * f.length / q)]);
+  });
+}
+
+// Seat all parts of a linked group together. Each student gets ONE venue +
+// seat used in every part they sit. Two students may share a seat only when
+// none of their parts overlap in time (e.g. a part-1-only resit and a
+// part-2-only resit), which is used only when the rooms would otherwise be full.
+function _optimizeLinkedIn(exams, group) {
+  const classroomMap = new Map(getClassrooms().map(c => [c.id, c]));
+  const parts = [...group].sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime));
+  const groupIds = new Set(parts.map(p => p.id));
+  const partVenues = new Map(parts.map(p => [p.id, new Set(_getVenueIds(p).filter(v => classroomMap.has(v)))]));
+  const V = [...new Set(parts.flatMap(p => _getVenueIds(p)))].filter(v => classroomMap.has(v)).sort((a, b) => a.localeCompare(b));
+  if (V.length === 0) return { error: 'Venue not found' };
+  const partById = new Map(parts.map(p => [p.id, p]));
+  const overlap  = (a, b) => a.startTime < b.endTime && b.startTime < a.endTime;
+
+  // Union of students across parts (by student ID).
+  const byId = new Map();
+  for (const p of parts) {
+    for (const s of p.students || []) {
+      if (!byId.has(s.studentId)) byId.set(s.studentId, { studentId: s.studentId, studentName: s.studentName || '', parts: new Set() });
+      byId.get(s.studentId).parts.add(p.id);
+    }
+  }
+  const students = [...byId.values()];
+  if (students.length === 0) return { error: 'No students to optimise' };
+  const vBit = new Map(V.map((v, i) => [v, i]));
+  for (const st of students) {
+    st.compat = V.filter(v => [...st.parts].every(pid => partVenues.get(pid).has(v)));
+    st.mask = st.compat.reduce((m, v) => m | (1 << vBit.get(v)), 0);
+  }
+  const conflict = (a, b) => {
+    for (const x of a) for (const y of b) if (x === y || overlap(partById.get(x), partById.get(y))) return true;
+    return false;
+  };
+
+  // Seats held by other (non-linked) exams overlapping a part that uses the venue.
+  const blockedByVenue = new Map(V.map(v => [v, new Map()]));
+  for (const e of exams) {
+    if (groupIds.has(e.id) || e.date !== parts[0].date) continue;
+    for (const s of e.students || []) {
+      if (!s.seatAssigned || !blockedByVenue.has(s.venueId)) continue;
+      if (parts.some(p => partVenues.get(p.id).has(s.venueId) && overlap(p, e))) blockedByVenue.get(s.venueId).set(s.seatAssigned, e.moduleCode || e.id);
+    }
+  }
+  const cap = new Map(V.map(v => [v, _generateAllSeats(classroomMap.get(v)).filter(s => !blockedByVenue.get(v).has(s)).length]));
+
+  // Phase A — decide seat-sharing and how many seats each venue gets.
+  // Most restricted students first, then those sitting the most parts.
+  const slots = [];          // { members, parts:Set, mask, venue }
+  const load  = new Map(V.map(v => [v, 0]));
+  const unplaced = [];
+  const orderA = [...students].sort((a, b) =>
+    a.compat.length - b.compat.length || b.parts.size - a.parts.size || a.studentName.localeCompare(b.studentName));
+  for (const st of orderA) {
+    const open = st.compat.filter(v => load.get(v) < cap.get(v));
+    if (open.length) {
+      const v = open.reduce((best, x) => load.get(x) / cap.get(x) < load.get(best) / cap.get(best) ? x : best);
+      load.set(v, load.get(v) + 1);
+      slots.push({ members: [st], parts: new Set(st.parts), mask: st.mask, venue: v });
+      continue;
+    }
+    // Rooms full: share a seat with someone whose parts never overlap this student's.
+    const share = slots
+      .filter(sl => st.compat.includes(sl.venue) && !conflict(sl.parts, st.parts))
+      .sort((a, b) => a.parts.size - b.parts.size)[0];
+    if (share) { share.members.push(st); st.parts.forEach(p => share.parts.add(p)); share.mask &= st.mask; continue; }
+    // Still no seat: free one by letting two placed seats S and T (no overlapping
+    // parts) share, then give S's seat to this student.
+    let freed = false;
+    for (const S of slots) {
+      if (freed) break;
+      if (!st.compat.includes(S.venue)) continue;
+      for (const T of slots) {
+        if (T === S || !(S.mask & (1 << vBit.get(T.venue))) || conflict(S.parts, T.parts)) continue;
+        T.members.push(...S.members); S.parts.forEach(p => T.parts.add(p)); T.mask &= S.mask;
+        S.members = [st]; S.parts = new Set(st.parts); S.mask = st.mask;
+        freed = true;
+        break;
+      }
+    }
+    if (!freed) unplaced.push(st);
+  }
+
+  // Phase B — keep name order across rooms (first room gets the first names)
+  // while respecting each seat's allowed rooms (Hall's condition check).
+  slots.forEach(sl => { sl.name = sl.members.slice().sort((a, b) => b.parts.size - a.parts.size)[0].studentName; });
+  const byName = [...slots].sort((a, b) => a.name.localeCompare(b.name));
+  if (V.length <= 16) {
+    const rem = V.map(v => load.get(v));
+    const feasible = (from) => {
+      const types = new Map();
+      for (let i = from; i < byName.length; i++) types.set(byName[i].mask, (types.get(byName[i].mask) || 0) + 1);
+      for (let U = 1; U < (1 << V.length); U++) {
+        let need = 0, have = 0;
+        for (const [m, c] of types) if ((m & ~U) === 0) need += c;
+        for (let i = 0; i < V.length; i++) if (U & (1 << i)) have += rem[i];
+        if (need > have) return false;
+      }
+      return true;
+    };
+    const pick = [];
+    let ok = true;
+    for (let i = 0; i < byName.length && ok; i++) {
+      let chosen = -1;
+      for (let vi = 0; vi < V.length; vi++) {
+        if (!(byName[i].mask & (1 << vi)) || rem[vi] <= 0) continue;
+        rem[vi]--;
+        if (feasible(i + 1)) { chosen = vi; break; }
+        rem[vi]++;
+      }
+      if (chosen < 0) ok = false; else pick.push(V[chosen]);
+    }
+    if (ok) byName.forEach((sl, i) => { sl.venue = pick[i]; });
+  }
+
+  // Lay out each venue: spread over the room, alternate columns unless the
+  // room is already spaced (G18–G26 …), names front to back.
+  const seatOf = new Map();   // studentId → { venueId, seat }
+  const venueErrors = [];
+  for (const v of V) {
+    const room = classroomMap.get(v);
+    const blocked = blockedByVenue.get(v);
+    const list = byName.filter(sl => sl.venue === v);
+    if (!list.length) continue;
+    const columns = room.columnRows ? Object.keys(room.columnRows) : room.columns;
+    const skipAlt = _NO_ALTERNATE_VENUES.has(v);
+    const altCols = skipAlt ? columns : columns.filter((_, ci) => ci % 2 === 0);
+    const nonAlt  = skipAlt ? [] : columns.filter((_, ci) => ci % 2 === 1);
+    const seats = _spreadFreeSeats(room, altCols, blocked, list.length);
+    if (seats.length < list.length) {
+      const used = new Set(seats);
+      _generateAllSeats(room).filter(s => !blocked.has(s) && !used.has(s) && nonAlt.includes(s.match(/^[A-Z]+/)[0])).forEach(s => seats.push(s));
+    }
+    list.forEach((sl, i) => sl.members.forEach(st => seatOf.set(st.studentId, { venueId: v, seat: seats[i] || null })));
+  }
+  if (unplaced.length) venueErrors.push(`${unplaced.length} student(s) could not be seated — not enough seats in the rooms shared by all their parts`);
+
+  // Apply the same seat to every part.
+  const assignments = [];
+  for (const p of parts) {
+    const order = _getVenueIds(p);
+    p.students = (p.students || []).map(s => {
+      const a = seatOf.get(s.studentId);
+      if (a && a.seat) { assignments.push({ examId: p.id, studentId: s.studentId, seat: a.seat, venueId: a.venueId }); return { ...s, seatAssigned: a.seat, venueId: a.venueId }; }
+      return { ...s, seatAssigned: null, venueId: null };
+    }).sort((a, b) => {
+      const viA = order.indexOf(a.venueId), viB = order.indexOf(b.venueId);
+      if (viA !== viB) return (viA === -1 ? 999 : viA) - (viB === -1 ? 999 : viB);
+      const sA = a.seatAssigned || '', sB = b.seatAssigned || '';
+      if (sA.charAt(0) !== sB.charAt(0)) return sA.charAt(0).localeCompare(sB.charAt(0));
+      return (parseInt(sA.slice(1)) || 0) - (parseInt(sB.slice(1)) || 0);
+    });
+  }
+
+  const pairs = [];
+  for (const p of parts) pairs.push(..._findSideBySide(exams, p.date, p.startTime, p.endTime, _getVenueIds(p)));
+  const seen = new Set();
+  const sideBySide = _sideBySideWarnings(pairs.filter(x => { const k = x.venueId + x.seats; if (seen.has(k)) return false; seen.add(k); return true; }));
+  const shared = slots.filter(sl => sl.members.length > 1).length;
+  const warnSuffix = venueErrors.length ? ` (warnings: ${venueErrors.join('; ')})` : '';
+  return {
+    success: true,
+    message: `Linked parts ${parts.map(p => p.moduleCode).join(', ')} seated together — ${seatOf.size} students keep the same seat in every part they sit${shared ? ` (${shared} seat(s) shared by students whose parts don't overlap)` : ''}${warnSuffix}`,
+    assignments, venueErrors, sideBySide, linkedParts: parts.map(p => p.moduleCode)
+  };
 }
 
 function optimizeSeating(examId) {
@@ -707,6 +969,12 @@ function _optimizeSeatingIn(exams, examId) {
   const venueIds     = _getVenueIds(exam);
   if (venueIds.length === 0) return { error: 'No venue assigned' };
 
+  // Multi-part module → seat all parts together (same seat in every part).
+  const linked = _linkedGroup(exams, exam);
+  if (linked) return _optimizeLinkedIn(exams, linked);
+  // Exams of other linked groups keep their seats: treated as locked below.
+  const linkedIds = _linkedExamIds(exams);
+
   const classroomMap = new Map(classrooms.map(c => [c.id, c]));
   const examIndexMap = new Map(exams.map((ex, i) => [ex.id, i]));
   const validVenueIds = venueIds.filter(id => classroomMap.has(id));
@@ -721,9 +989,9 @@ function _optimizeSeatingIn(exams, examId) {
     if (e.id === exam.id) continue;
     if (e.date !== exam.date) continue;
     const sameSlot = e.startTime === exam.startTime && e.endTime === exam.endTime;
-    if (sameSlot) continue; // handled by the co-exam interleaving path
+    if (sameSlot && !linkedIds.has(e.id)) continue; // handled by the co-exam interleaving path
     // String compare works for HH:MM. Half-open overlap on the same date.
-    const overlaps = e.startTime < exam.endTime && exam.startTime < e.endTime;
+    const overlaps = sameSlot || (e.startTime < exam.endTime && exam.startTime < e.endTime);
     if (!overlaps) continue;
     for (const s of e.students) {
       if (!s.seatAssigned) continue;
@@ -771,7 +1039,7 @@ function _optimizeSeatingIn(exams, examId) {
     // Their venueId is trusted as-is — they're managed by their own optimize call.
     const otherQueues = new Map();
     for (const e of exams) {
-      if (thisGroupIds.has(e.id)) continue;
+      if (thisGroupIds.has(e.id) || linkedIds.has(e.id)) continue;
       const mKey = e.moduleCode || e.id;
       if (!_getVenueIds(e).includes(venueId)) continue;
       if (e.date !== exam.date || e.startTime !== exam.startTime || e.endTime !== exam.endTime) continue;
@@ -1126,6 +1394,7 @@ function optimizeAllSeating() {
     if (!e.students || e.students.length === 0) continue;
     if (_getVenueIds(e).length === 0) continue;
     _moduleGroup(exams, e).forEach(g => covered.add(g.id));
+    (_linkedGroup(exams, e) || []).forEach(g => covered.add(g.id));
     groups.push(e);
   }
   if (groups.length === 0) return { error: 'No exams with students and venues to optimise' };
