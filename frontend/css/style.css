@@ -446,6 +446,10 @@ td:last-child { white-space: nowrap; }
 .pill-gray  { background: var(--gray-200);   color: var(--gray-600); }
 .pill-green { background: #d4edda; color: #155724; }
 .pill-warn  { background: #f8d7da; color: #842029; border: 1px solid #f1aeb5; }
+/* Disciplinary list (seat fixed to C1) — screen only, never printed */
+.pill-disc  { background: #2b2b2b; color: #fff; border: 1px solid #000; margin-left: 6px; }
+.seat-cell.seat-disc { outline: 3px solid #d00000; outline-offset: -1px; }
+@media print { .pill-disc { display: none !important; } .seat-cell.seat-disc { outline: none !important; } }
 
 /* ── Attendance Warning row + button ──────────────────────── */
 tr.row-warn td       { background: #fdecec !important; }
@@ -679,6 +683,24 @@ tr.row-warn:hover td { background: #fbdada !important; }
   gap: 6px;
 }
 
+/* ── "No data loaded" notice (hosted site) ──────────────── */
+.no-data-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--blue-light);
+  border-left: 4px solid var(--blue-mid);
+  border-radius: var(--radius);
+  background: var(--sage-muted);
+  color: var(--gray-800);
+  font-size: 14px;
+}
+.no-data-notice code { font-size: 13px; }
+
 /* ── Responsive ─────────────────────────────────────────── */
 @media (max-width: 900px) {
   .page-container { padding: 16px 12px 40px; }
@@ -886,3 +908,34 @@ select, textarea {
 /* Btn-ghost in dark */
 [data-theme='dark'] .btn-ghost { color: rgba(255,255,255,0.7); border-color: var(--gray-400); }
 [data-theme='dark'] .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.06); color: #ffffff; }
+
+/* ══════════════════════════════════════════════════════════
+   iPad (10th gen: 820×1180 portrait, 1180×820 landscape)
+   ══════════════════════════════════════════════════════════ */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.nowrap, .module-code-cell { white-space: nowrap; }
+
+/* Portrait: drop the Type and Semester columns from the exam list so the
+   rest (incl. Actions) fits without squeezing codes and times */
+@media (max-width: 1023px) {
+  .day-group table th:nth-child(4), .day-group table td:nth-child(4),
+  .day-group table th:nth-child(5), .day-group table td:nth-child(5) { display: none; }
+  .day-group thead th, .day-group tbody td { padding-left: 10px; padding-right: 10px; }
+  .day-group table { font-size: 12px; }
+  .topbar .btn-sm { padding-left: 10px; padding-right: 10px; }
+}
+
+/* Touch screens: bigger tap targets, and 16px inputs so Safari does not
+   zoom the page when a field is tapped */
+@media (pointer: coarse) {
+  input[type="text"], input[type="date"], input[type="time"], input[type="number"],
+  input[type="search"], input:not([type]), select, textarea { font-size: 16px; }
+  .btn { min-height: 40px; }
+  .btn-sm { min-height: 36px; padding: 7px 14px; }
+  .icon-btn { min-width: 38px; min-height: 38px; justify-content: center; }
+  .sidebar-link { padding-top: 11px; padding-bottom: 11px; }
+  .sidebar-file-btn { padding: 9px 10px; font-size: 12px; }
+  .sidebar-icon-btn { min-width: 38px; min-height: 38px; }
+}
+
+@media (max-width: 1023px) { .day-group table td:nth-child(9) { min-width: 150px; } }

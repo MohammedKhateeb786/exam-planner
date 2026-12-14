@@ -329,6 +329,15 @@ body.sidebar-open .sidebar-toggle-floating { left: calc(var(--sidebar-width) + 8
 .file-dot-needs-perm  { background: #f39c12; }
 .file-dot-none        { background: rgba(255,255,255,0.25); }
 .file-dot-error       { background: #e74c3c; }
+.file-dot-dirty       { background: #f39c12; }
+
+/* Save button while there are unsaved changes (iPad manual Save) */
+.sidebar-file-btn.sidebar-file-btn-alert {
+  background: #f39c12;
+  border-color: #f39c12;
+  color: #1a1a1a;
+  font-weight: 600;
+}
 
 .sidebar-file-btns {
   display: flex;

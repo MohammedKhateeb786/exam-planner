@@ -232,6 +232,10 @@ function renderTable() {
       selectedKey = key;
       const slot = allSlots.find(s => s.key === key);
       if (slot) renderSeatMap(slot);
+      // Portrait iPad: the map sits below the table, so bring it into view
+      if (slot && window.matchMedia('(max-width: 1023px)').matches) {
+        document.getElementById('mapPanelHeader').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
   });
 }
@@ -334,7 +338,8 @@ function renderSeatMap(slot) {
       if (info) {
         const bg = colorFor(info.moduleCode);
         const data = `data-seat="${escHtml(id)}" data-module-code="${escHtml(info.moduleCode)}" data-module-name="${escHtml(info.moduleName)}" data-student-name="${escHtml(info.studentName)}" data-student-id="${escHtml(info.studentId)}" data-color="${bg}"`;
-        grid += `<div class="${cellCls} occupied" style="background:${bg};" ${data}>${isLarge ? '' : escHtml(id)}</div>`;
+        const disc = isDisciplinaryStudent(info.studentId) ? ' seat-disc' : '';
+        grid += `<div class="${cellCls} occupied${disc}" style="background:${bg};" ${data}>${isLarge ? '' : escHtml(id)}</div>`;
       } else {
         grid += `<div class="${cellCls} empty" data-seat="${escHtml(id)}" data-empty="1">${isLarge ? '' : escHtml(id)}</div>`;
       }
@@ -389,6 +394,7 @@ function attachSeatHover(container) {
           ${name ? ` <span style="opacity:0.85;">${escHtml(name)}</span>` : ''}
         </div>
         ${sn ? `<div class="tt-row"><span class="tt-label">Student</span>${escHtml(sn)}${sid ? ` <span style="opacity:0.7;">(${escHtml(sid)})</span>` : ''}</div>` : ''}
+        ${isDisciplinaryStudent(sid) ? '<div class="tt-row" style="color:#ffb4b4;font-weight:600;">🔒 Disciplinary list (seat fixed)</div>' : ''}
       `;
     }
     tt.classList.add('visible');

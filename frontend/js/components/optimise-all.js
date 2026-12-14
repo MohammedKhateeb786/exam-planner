@@ -38,7 +38,8 @@
 
         let msg = `✓ Optimised ${r.optimised}/${r.total} exam group(s) across ${r.days} day(s) and ${r.venues} venue(s) — ${r.seated} students seated`;
         if (r.unseated) msg += `, ${r.unseated} still without a seat`;
-        const issues = [...sideBySide, ...r.failures, ...r.warnings];
+        const issues = [...sideBySide, ...r.failures, ...r.warnings, ...(r.disciplinary || [])];
+        if ((r.disciplinary || []).length) console.warn('Disciplinary students not on C1:', r.disciplinary);
         if (issues.length) {
           msg += `. ${issues.length} issue(s): ${issues.slice(0, 3).join('; ')}${issues.length > 3 ? '…' : ''}`;
         }

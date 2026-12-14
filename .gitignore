@@ -4,3 +4,13 @@ node_modules/
 .DS_Store
 Thumbs.db
 .cache/
+
+# Student data — never pushed. exams.json lives on OneDrive / the local PC only.
+frontend/data/exams.json
+frontend/data/exams.json.tmp
+Disciplinary_list.xlsx
+Cover_Page*.docx
+Cover_Pages*.pdf
+
+# Claude Code worktrees (hold old copies of the data)
+.claude/worktrees/

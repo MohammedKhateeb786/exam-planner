@@ -856,7 +856,7 @@ window.addEventListener('examsUpdated', () =&gt; renderPage());</pre>
         <h2>Security & Privacy</h2>
         <ul>
           <li><strong>No backend, no accounts, no network calls</strong> — all data stays in the user's browser.</li>
-          <li>Exam and student data never leaves the device unless the user explicitly exports a JSON file or pushes <code>frontend/data/exams.json</code> to GitHub.</li>
+          <li>Exam and student data never leaves the device unless the user saves or exports the JSON file. <code>frontend/data/exams.json</code> is git-ignored and is never pushed to GitHub or published.</li>
           <li>The File System Access API requires an explicit user gesture (file picker) and grants only the permission level requested (<code>readwrite</code> to the chosen file only).</li>
         </ul>
       </div>

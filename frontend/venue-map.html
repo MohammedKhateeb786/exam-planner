@@ -111,6 +111,14 @@
       flex: 1;
       min-width: 0;
     }
+    /* Portrait iPad: table on top, full-width seat map underneath */
+    @media (max-width: 1023px) {
+      .vm-content { padding: 16px 12px 40px; }
+      .vm-split { flex-direction: column; }
+      .vm-left, .vm-right { flex: 1 1 auto; width: 100%; }
+      .vm-left > .vm-card > div { max-height: 55vh !important; }
+      .vm-right .vm-card { scroll-margin-top: 12px; }
+    }
 
     /* ── Right map panel ── */
     .map-panel-body {

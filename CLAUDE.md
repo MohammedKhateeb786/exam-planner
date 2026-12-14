@@ -4,15 +4,16 @@
 
 Exam scheduling and seat assignment tool for the Faculty of Engineering at Emirates Aviation University. Manages exams, imports students, auto-assigns seats across one or more venues, schedules invigilators, and generates printable attendance sheets and seating plans. Includes a Presentation Schedule module for manually tracking project presentation slots with per-instructor conflict detection.
 
-Live at: https://eaus310.github.io/Exam_Planner/
+Live at: https://mohammedkhateeb786.github.io/exam-planner/ (GitHub Pages; repo `MohammedKhateeb786/exam-planner`). The site holds no data: the user opens their own `exams.json` (kept on OneDrive), e.g. on the iPad.
 
 ## Tech Stack
 
 - **Frontend**: Vanilla HTML5 / CSS3 / JavaScript (ES6+) — no framework, no build step
-- **Storage**: `localStorage` (working copy). When opened from the local server (`localhost`), `frontend/data/exams.json` is the source of truth: loaded on every page open and auto-saved on every change via `PUT /api/exams` (loopback-only; unsaved changes are flagged in `eau_exam_planner_unsaved` and retried). Elsewhere, optional File System Access API sync
-- **Hosting**: Railway (or similar) — Express serves the `frontend/` folder; GitHub Pages not used
+- **Storage**: `localStorage` (working copy). When opened from the local server (`localhost`), `frontend/data/exams.json` is the source of truth: loaded on every page open and auto-saved on every change via `PUT /api/exams` (loopback-only; unsaved changes are flagged in `eau_exam_planner_unsaved` and retried). Elsewhere (hosted site): Chrome/Edge use File System Access API sync; Safari on iPad (`_MANUAL_SAVE`) opens the file with a file picker ("📂 Open exams.json") and saves with "💾 Save exams.json" (share sheet → Save to Files/OneDrive, else download); unsaved changes are flagged in `eau_exam_planner_dirty`. With no data loaded, every page shows a "No data loaded" notice
+- **Data file format**: `exams.json` is `{ "exams": [...], "disciplinary": [{ studentId, studentName }] }` (a bare array of exams is still read). Student data is never pushed: `frontend/data/exams.json` is git-ignored and lives on the PC / OneDrive only. The server refuses `/api/exams` and `/data/exams.json` to anything but localhost
+- **Hosting**: GitHub Pages. `.github/workflows/pages.yml` publishes the `frontend/` folder on every push to `main` (it fails if `frontend/data/exams.json` is ever in the repo). Repo Settings → Pages → Source must be "GitHub Actions"
 - **Print**: CSS `@media print` / `@page` rules (A3 landscape for schedule)
-- **Backend** (`server.js`): Express + Node.js server — present in the repo but not used by the deployed app; kept for local development or future API use
+- **Backend** (`server.js`): Express + Node.js server — not used by the GitHub Pages site; run locally (`npm start`) for auto-save to `frontend/data/exams.json` and for server-side PDFs ("Save as PDF", "Download All Sheets"). On Pages, "Save as PDF" falls back to the browser print dialog and "Download All Sheets" shows a needs-the-server message
 
 ## Key Files
 
@@ -26,7 +27,7 @@ Live at: https://eaus310.github.io/Exam_Planner/
 | `shared-venues.html` / `js/components/shared-venues.js` | Venue tracking, conflict detection, import |
 | `presentation-schedule.html` / `js/components/presentation-schedule.js` | Manual presentation slot entry, instructor dashboard, timing conflict detection |
 | `presentation-schedule-view.html` / `js/components/presentation-schedule-view.js` | Read-only date-grouped presentation view; A3 landscape PDF output |
-| `student-data.html` / `js/components/student-data.js` | Student ID lookup — shows all exam entries and seat allocations for a given student |
+| `student-data.html` / `js/components/student-data.js` | Student ID lookup — shows all exam entries and seat allocations for a given student. Per-exam actions: **Edit Seat** (room picker from the exam's venues + seat; checks the seat exists and is free at any overlapping time, then calls `updateSeat`; also Clear seat) and **Mark/Clear Warning** (`toggleAttendanceWarning`, vacates the seat). Uses `requireAuth` from auth.js |
 | `venue-details.html` / `js/components/venue-details.js` | Per-venue seat map view with occupancy details |
 | `venue-map.html` / `js/components/venue-map.js` | "Shared Venue Map" — schedule by (date, time, venue) with a colour-coded seat map per slot; "All venues / Shared only" switch (default All, remembered in `eau_venue_map_scope`) |
 | `attendance-print.html` | Printable attendance sheet (signature column, sorted by seat) |
@@ -37,7 +38,7 @@ Live at: https://eaus310.github.io/Exam_Planner/
 | `js/services/storage.js` | Data layer — all localStorage reads/writes and file sync logic |
 | `js/services/theme.js` | Theme toggle utility (dark/light mode) |
 | `js/components/confetti-handler.js` | Confetti celebration effect on key actions |
-| `data/exams.json` | Seed data loaded on first visit if localStorage is empty |
+| `data/exams.json` | Local data file (git-ignored, never deployed): exams + disciplinary list |
 | `data/classrooms.json` | Venue/room definitions |
 | `css/style.css` | Screen styles |
 | `css/sidebar.css` | Sidebar styles |
@@ -66,6 +67,8 @@ All data lives in `localStorage`. Key entries:
 - Same-code exams are optimised together only if they share a venue (`_moduleGroup`) — separate sections in different rooms stay separate
 - After every optimise, `_findSideBySide()` reports same-module side-by-side pairs (`sideBySide` in the result; shown on the Students page and in the Optimise All toast)
 - **Linked parts (same seat in every part)**: MOD exams on the same day with the same base code (`_linkedBase`: MOD7M + MOD7E, MOD9M_GCAA + MOD9M_EASA + MOD9E, MOD10M_GCAA … MOD10E_EASA, and the EASA audit-sheet pairs MOD8 + MOD8M_EASA, MOD16 + MOD16M_EASA, MOD6 + MOD6M_EASA, MOD13_GCAA + MOD13_EASA) that share a venue form a linked group (`_linkedGroup`). Optimising any part runs `_optimizeLinkedIn`, which seats the union of students once: each student gets one venue + seat used in every part they sit (resit students who sit only some parts included), limited to rooms that all their parts use. When rooms are full, two students whose parts never overlap in time may share a seat. Other exams treat linked parts as locked seats. `updateSeat` applies a manual seat change to all of the student's parts; `removeStudent` does not re-seat linked parts; `saveStudents` re-seats the whole group
+- **Attendance-warning students get no seat**: `toggleAttendanceWarning` vacates the seat as soon as a student is marked. Every seating path skips warned students (`_isWarned`): `_assignSeatsMultiVenue`, `_optimizeSeatingIn` (the module itself and the other modules in the room), `_optimizeLinkedIn`, and the disciplinary pin. Their seat therefore goes to someone else at the next optimise. They keep a `venueId` (`_warnedVenue`: their old room if it is still an exam venue, else the first one), so they stay on that room's attendance sheet as "Failed Due To Attendance", listed after the seated students. The seating plan leaves them out. `updateSeat` refuses to seat a warned student. Clearing a warning leaves the student without a seat until the next Optimise Seating. They don't count as "without a seat" in Optimise All
+- **Disciplinary students (fixed seat C1)**: students on the disciplinary list (`Disciplinary_list.xlsx` → `"disciplinary"` in exams.json, kept in localStorage `eau_disciplinary_v1`, checked with `isDisciplinaryStudent()`) always sit in C1. `_pinDisciplinaryIn` runs after every seating path: `optimizeSeating`, linked parts, `saveStudents`, `removeStudent`, plus a final pass in `optimizeAllSeating`. Whoever held C1 swaps seats with the student. Several in one exam are spread over its rooms, one C1 each, and room counts stay unchanged. When there are more of them than rooms, the extras get another row-1 seat in priority order E1, then other row-1 seats, then A1 last; never beside another disciplinary student (reported as `disciplinary` notes). Linked parts keep the same seat. `_repairSideBySide` then swaps other students to undo any side-by-side pair the pin caused. On-screen marker only: a 🔒 pill on the Students and Student Data pages, and a red seat outline plus tooltip on the Venue Map. Never shown on the attendance sheet or seating plan. Manual seat edits are still allowed; the next optimise puts the student back on C1. To change the list, edit the `"disciplinary"` array in exams.json and reload. It is personal data, so it must never go back into the code
 
 ## Invigilator Assignment Rules (ALWAYS apply when assigning invigilators)
 
@@ -80,7 +83,9 @@ Rules given by the user (exam coordinator). Invigilator data comes from an Excel
 7. **Special requests**: the invigilator Excel table has a special-requests column. Read every request and apply it.
 8. **Mixed-use invigilators**: some invigilators can cover both ABAME and other programs' exams. When they are needed by both, ABAME gets them first.
 9. **Weekend full day (exception to rule 5)**: on weekends (Saturday and Sunday), an invigilator with a morning duty should also be given that day's afternoon duty where possible, so they earn a full day in lieu rather than hours in lieu. All other rules still apply, so the afternoon slot must still meet rules 2, 3 and 8. A weekend morning + afternoon pair counts as **2 duties** towards rule 4.
-10. **Duty cap**: **5 duties maximum** (manager review; 6 is no longer allowed). If going over 5 looks unavoidable, don't assign it. List each case for the coordinator. **Approved exception**: Mr. Uzair has 6 (coordinator decision): the resit overflow room G18, 17 Dec 13:40–14:00 MOD10E_GCAA, could not be covered otherwise.
+10. **Duty cap**: **5 duties maximum** (manager review; 6 is no longer allowed). If going over 5 looks unavoidable, don't assign it. List each case for the coordinator. **Approved exception**: Mr. Uzair has 6 (coordinator decision): the resit overflow room G18, 17 Dec 13:40–14:00 MOD10E_GCAA, could not be covered otherwise. **Mr. Nedal** has 6 (coordinator decision): he took Mr. Khalid's 24 Dec G21 MOD14_EASA slot (Khalid unavailable on 24 Dec).
+
+**Late-December replacements (after the schedule was shared)**: Ms. Shirley is unavailable from 22 Dec, so Mr. Khalid covers her 23 Dec G21 MOD5B2 slot. Mr. Khalid is unavailable on 24 Dec, so Mr. Nedal covers MOD14_EASA. The coordinator asked for straight replacements with no swapping and minimal changes. Shirley is now on 4 duties and Khalid on 5.
 11. **MOD (AME) modules: AME-approved invigilators only (strict)**: MOD exams are invigilated only by `ABAME` or `ABAME & Other` invigilators, never by the Other pool, not even as a fallback.
     **ABAME invigilators cover MOD exams only**: ABAME-pool invigilators may only invigilate exams whose module code starts with `MOD`. Never use them for `GEN` or `FDN` exams (or any other non-MOD code), even when the exam's program is ABAME. Those exams are staffed from the Other pool (and `ABAME & Other`), but ABAME-program exams still keep the 15-student ratio (rule 6). Exception: an approved special request, such as Mr. Uzair covering his own EDAE exam.
 12. **Max 2 hours in one venue**: nobody invigilates in the same venue for more than 2 hours at a stretch (measured from first exam start to last exam end, including gaps). If a room runs longer, split it into time blocks covered by different invigilators. For back-to-back ABAME modules, split at a module boundary (e.g. G21 on 14 Dec: 09:00–10:35 MOD3+MOD4, then 10:40–12:20 MOD5+MOD17). A single exam longer than 2 hours (e.g. the 3-hour EDAE exams, MOD11, MOD13) is split into equal halves. **Exception**: Mr. Ala (40952M, G17) and Mr. Uzair (40955M, Lab 08) invigilate their own 3-hour EDAE exams for the full duration. Do not split those exams.
@@ -115,8 +120,9 @@ Rules given by the user (exam coordinator). Invigilator data comes from an Excel
 
 ## Development Notes
 
-- No npm build required for the frontend — open `index.html` directly or push to GitHub Pages
+- No npm build required for the frontend — open `index.html` directly, run `npm start`, or push to `main` to redeploy GitHub Pages
 - To run the Express backend locally: `npm start` (port 3000)
 - Chrome/Edge required for File System Access API (file sync feature)
-- `frontend/data/exams.json` is the canonical data export; update it and push to seed a fresh browser
-- Hosted on Railway (or similar); GitHub Pages is not used — the `frontend/` folder name has no GitHub Pages constraints
+- `frontend/data/exams.json` is the data file on the PC; it is git-ignored and must never be committed or deployed (it holds student records)
+- iPad 10 (820×1180 / 1180×820): portrait hides the Type and Semester columns of the exam list and stacks the Venue Map; touch screens get larger tap targets and 16px inputs (no Safari zoom)
+- **Never commit student data**: `frontend/data/exams.json`, `Disciplinary_list.xlsx`, cover pages and `.claude/worktrees/` are git-ignored. The git history was rewritten on 2026-12-14 to remove every earlier copy (`data/exams.json`, `docs/data/exams.json`, `frontend/data/exams.json`, `.claude/worktrees/`) and a real student used as the example record in the docs. Use placeholder students (e.g. `10000001`, "Example Student Name") in docs and examples

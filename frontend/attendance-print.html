@@ -122,6 +122,8 @@
     return [...students].sort((a, b) => {
       const sA = a.seatAssigned || '';
       const sB = b.seatAssigned || '';
+      // Students without a seat (attendance warning) go after the seated ones
+      if (!sA !== !sB) return sA ? -1 : 1;
       const colA = sA.charAt(0), colB = sB.charAt(0);
       const rowA = parseInt(sA.slice(1)) || 0;
       const rowB = parseInt(sB.slice(1)) || 0;

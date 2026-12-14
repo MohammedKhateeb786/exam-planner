@@ -9,17 +9,25 @@ const CLASSROOMS_FILE = path.join(__dirname, '../../frontend/data/classrooms.jso
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
-function readExams() {
-  if (!fs.existsSync(EXAMS_FILE)) return [];
+// exams.json is { exams: [...], disciplinary: [...] } (older files: a bare array).
+function readDataFile() {
+  if (!fs.existsSync(EXAMS_FILE)) return { exams: [], disciplinary: [] };
   const text = fs.readFileSync(EXAMS_FILE, 'utf8');
-  return text.trim() ? JSON.parse(text) : [];
+  const data = text.trim() ? JSON.parse(text) : [];
+  return Array.isArray(data) ? { exams: data, disciplinary: [] } : data;
+}
+
+function readExams() {
+  return readDataFile().exams || [];
 }
 
 // Write to a temp file then rename, so a crash mid-write never leaves a
 // half-written exams.json behind.
+// Accepts the whole data file, or just the exams list (other fields are kept).
 function writeExams(data) {
+  const file = Array.isArray(data) ? { ...readDataFile(), exams: data } : data;
   const tmp = EXAMS_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(data, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(tmp, JSON.stringify(file, null, 2) + '\n', 'utf8');
   fs.renameSync(tmp, EXAMS_FILE);
 }
 
@@ -121,10 +129,17 @@ function assignSeatsMultiVenue(exam, classrooms, allExams) {
 
 // ── Routes ───────────────────────────────────────────────────────────────────
 
+// The data file holds student records: it is only ever served to, and changed
+// from, the machine the server runs on. A hosted copy has no data file at all.
+router.use((req, res, next) => {
+  if (!isLoopback(req)) return res.status(403).json({ error: 'Exam data is only available on localhost' });
+  next();
+});
+
 // GET /api/exams
 router.get('/', (req, res) => {
   try {
-    res.json(readExams());
+    res.json(readDataFile());
   } catch (err) {
     res.status(500).json({ error: 'Failed to read exams' });
   }
@@ -133,11 +148,12 @@ router.get('/', (req, res) => {
 // PUT /api/exams — replace the whole list (frontend auto-save).
 // Local machine only: the hosted copy's disk is not the user's file.
 router.put('/', (req, res) => {
-  if (!isLoopback(req)) return res.status(403).json({ error: 'File save is only available on localhost' });
-  if (!Array.isArray(req.body)) return res.status(400).json({ error: 'Expected an array of exams' });
+  const body = req.body;
+  const exams = Array.isArray(body) ? body : (body && Array.isArray(body.exams) ? body.exams : null);
+  if (!exams) return res.status(400).json({ error: 'Expected { exams: [...] } or an array of exams' });
   try {
-    writeExams(req.body);
-    res.json({ success: true, count: req.body.length });
+    writeExams(body);
+    res.json({ success: true, count: exams.length });
   } catch (err) {
     res.status(500).json({ error: 'Failed to write exams.json: ' + err.message });
   }

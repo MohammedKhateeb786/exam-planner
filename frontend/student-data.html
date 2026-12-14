@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/sidebar.css">
   <script src="js/services/theme.js"></script>
   <script src="js/services/sidebar-toggle.js"></script>
+  <script src="js/services/auth.js"></script>
   <style>
     /* ── Search area ── */
     .search-area { padding: 28px 28px 0; }
@@ -172,6 +173,20 @@
 
     .col-code  { font-weight: 700; color: var(--gray-800); white-space: nowrap; }
     .col-seat  { font-weight: 700; color: #7C9082; font-size: 14px; white-space: nowrap; }
+    .col-actions { white-space: nowrap; }
+    .sd-btn {
+      font-size: 12px; padding: 4px 9px; margin: 2px 2px 2px 0; border-radius: 5px; cursor: pointer;
+      border: 1px solid var(--gray-300, #ccc); background: var(--white, #fff); color: inherit;
+    }
+    .sd-btn:hover { filter: brightness(0.95); }
+    .sd-btn-warn  { background: #f8d7da; border-color: #f1aeb5; color: #842029; }
+    .sd-btn-save  { background: #7C9082; border-color: #7C9082; color: #fff; }
+    .sd-edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }
+    .sd-edit select, .sd-edit input { font-size: 12px; padding: 4px 6px; border-radius: 5px; border: 1px solid #bbb; }
+    .sd-edit input { width: 64px; text-transform: uppercase; }
+    .sd-msg { margin: 10px 0; padding: 8px 12px; border-radius: 6px; font-size: 13px; }
+    .sd-msg.ok  { background: #d1e7dd; color: #0f5132; }
+    .sd-msg.err { background: #f8d7da; color: #842029; }
     .col-venue { white-space: nowrap; }
     .col-time  { white-space: nowrap; font-size: 12px; color: var(--gray-600); }
     .col-date  { white-space: nowrap; }

@@ -11,10 +11,10 @@
 const _CLASSROOMS_RAW = [
   {"id":"Exam_Hall_1","name":"Exam Hall 1","columns":["A","B","C","D","E","F","G","H","I","J","K"],"rows":[1,2,3,4,5,6,7,8,9,10,11]},
   {"id":"Exam_Hall_2","name":"Exam Hall 2","columnRows":{"A":[1,2,3,4,5,6,7,8,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12],"C":[1,2,3,4,5,6,7,8,9,10,11,12],"D":[1,2,3,4,5,6,7,8,9,10,11,12],"E":[1,2,3,4,5,6,7,8],"F":[1,2,3,4,5,6,7,8],"G":[1,2,3,4,5,6,7,8],"H":[1,2,3,4,5,6,7,8],"I":[3,4,5,6],"J":[1,2,3,4,5,6],"K":[1,2,3,4]}},
-  {"id":"G_08_10","name":"G08/10","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,8,9,10,11,12,13]}},
-  {"id":"G_04_06","name":"G04/06","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"G":[1,2,3,4,5,6,8,9,10,11,12,13]}},
+  {"id":"G_08_10","name":"G08/10","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12,13,14],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,8,9,10,11,12,13,14]}},
+  {"id":"G_04_06","name":"G04/06","columnRows":{"A":[1,2,3,4,5,6,9,10,11,12,13,14],"B":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"C":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"D":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"E":[1,2,3,4,5,6,7,8,9,10,11,12,13,14],"F":[1,2,3,4,5,6,8,9,10,11,12,13,14]}},
   {"id":"G02","name":"G02","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
-  {"id":"G05","name":"G05","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
+  {"id":"G05","name":"G05","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5,6]},
   {"id":"G09","name":"G09","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G11","name":"G11","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5]},
   {"id":"G12","name":"G12","columns":["A","B","C","D","E","F"],"rows":[1,2,3,4,5,6]},
@@ -70,6 +70,18 @@ function _getVenueIds(exam) {
   return [];
 }
 
+// Students with an attendance warning sit no exam: they never hold a seat, so
+// the optimiser can give their seat to someone else. They keep a venueId (the
+// room whose attendance sheet lists them as "Failed Due To Attendance").
+function _isWarned(s) { return !!(s && s.attendanceWarning); }
+
+// A warned student's room: the one they had if it is still an exam venue,
+// else the exam's first venue.
+function _warnedVenue(exam, s) {
+  const v = _getVenueIds(exam);
+  return v.includes(s.venueId) ? s.venueId : (v[0] || null);
+}
+
 function _generateAllSeats(classroom) {
   const seats = [];
   if (classroom.columnRows) {
@@ -105,14 +117,20 @@ function _assignSeatsMultiVenue(exam, allExams) {
   // O(1) classroom lookup instead of O(C) .find() per venue
   const classroomMap = new Map(classrooms.map(c => [c.id, c]));
 
-  const sorted = [...exam.students].sort((a, b) => {
+  const sorted = exam.students.filter(s => !_isWarned(s)).sort((a, b) => {
     const la = (a.studentName || '').trim().split(' ').pop().toLowerCase();
     const lb = (b.studentName || '').trim().split(' ').pop().toLowerCase();
     return la.localeCompare(lb);
   });
 
   const validVenueIds = venueIds.filter(id => classroomMap.has(id));
+  // Warned students: no seat, listed at the end of their room's sheet.
   const result = [];
+  const warned = exam.students.filter(_isWarned).map(s => ({ ...s, venueId: _warnedVenue(exam, s), seatAssigned: null }));
+  if (warned.length) {
+    const out = _assignSeatsMultiVenue({ ...exam, students: sorted }, allExams);
+    return [...out, ...warned];
+  }
 
   if (validVenueIds.length === 0) {
     return sorted.map(s => ({ ...s, venueId: venueIds[0] || null, seatAssigned: null }));
@@ -155,10 +173,49 @@ function getExams() {
   try { return JSON.parse(localStorage.getItem(_LS_KEY) || '[]'); } catch { return []; }
 }
 
+// ── Data file format ──────────────────────────────────────
+// exams.json is { exams: [...], disciplinary: [{ studentId, studentName }] }.
+// Older files are a bare array of exams; both are read. The disciplinary list
+// is personal data, so it is never in the code: it comes only from this file.
+const _DISC_KEY  = 'eau_disciplinary_v1';
+const _DIRTY_KEY = 'eau_exam_planner_dirty';     // changes not yet saved to a file (manual Save mode)
+const _LOADED_KEY = 'eau_exam_planner_loaded';   // "name · time" of the last file opened
+let _discCache = null;
+
+function _disciplinaryList() {
+  try { const l = JSON.parse(localStorage.getItem(_DISC_KEY) || '[]'); return Array.isArray(l) ? l : []; }
+  catch { return []; }
+}
+function _disciplinaryMap() {
+  if (!_discCache) _discCache = new Map(_disciplinaryList()
+    .filter(d => d && d.studentId)
+    .map(d => [String(d.studentId).trim(), d.studentName || '']));
+  return _discCache;
+}
+window.addEventListener('storage', e => { if (e.key === _DISC_KEY) _discCache = null; });
+
+// Store a loaded data file in localStorage. Returns true if anything changed.
+function _applyDataFile(data) {
+  const exams = Array.isArray(data) ? data : (data && Array.isArray(data.exams) ? data.exams : null);
+  if (!exams) throw new Error('This is not an exams.json file');
+  let changed = false;
+  const text = JSON.stringify(exams);
+  if (text !== localStorage.getItem(_LS_KEY)) { localStorage.setItem(_LS_KEY, text); changed = true; }
+  if (!Array.isArray(data) && Array.isArray(data.disciplinary)) {
+    const d = JSON.stringify(data.disciplinary);
+    if (d !== localStorage.getItem(_DISC_KEY)) { localStorage.setItem(_DISC_KEY, d); _discCache = null; changed = true; }
+  }
+  return changed;
+}
+
+function _dataFileText(pretty) {
+  return JSON.stringify({ exams: getExams(), disciplinary: _disciplinaryList() }, null, pretty ? 2 : 0);
+}
+
 function _saveExams(exams) {
   localStorage.setItem(_LS_KEY, JSON.stringify(exams));
   if (_SERVER_SYNC) _queueServerSave();   // auto-save to data/exams.json via local server
-  else _syncToFile(exams);                // fire-and-forget write to connected file
+  else _syncToFile(exams);                // write to the connected file, or flag for manual Save
   window.dispatchEvent(new CustomEvent('examsUpdated'));
 }
 
@@ -186,7 +243,7 @@ async function _queueServerSave() {
       const res = await fetch('/api/exams', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: localStorage.getItem(_LS_KEY) || '[]'
+        body: _dataFileText(false)
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -210,22 +267,23 @@ async function _loadFromServer() {
     const res = await fetch('/api/exams', { cache: 'no-store' });
     if (!res.ok) throw new Error(res.statusText);
     const data = await res.json();
-    if (!Array.isArray(data)) throw new Error('exams.json is not a list');
-    const text = JSON.stringify(data);
-    if (text !== localStorage.getItem(_LS_KEY)) {
-      localStorage.setItem(_LS_KEY, text);
-      window.dispatchEvent(new CustomEvent('examsUpdated'));
-    }
+    if (_applyDataFile(data)) window.dispatchEvent(new CustomEvent('examsUpdated'));
     _setStatus('synced', '✓ Connected to exams.json');
   } catch {
     _setStatus('error', '⚠ Server offline — browser copy only');
   }
 }
 
-// ── File System Access API ────────────────────────────────
+// ── File System Access API (Chrome / Edge) ────────────────
 const _IDB_NAME  = 'EAUExamPlanner';
 const _IDB_STORE = 'handles';
 const _IDB_KEY   = 'examsFile';
+
+// Manual Save mode: no local server and no File System Access API (Safari on
+// iPad). The file is opened with a normal file picker; changes stay in the
+// browser and are flagged until the user taps Save, which hands the file to
+// the share sheet ("Save to Files" → OneDrive) or downloads it.
+const _MANUAL_SAVE = !_SERVER_SYNC && !window.showOpenFilePicker;
 
 let _fileHandle    = null;
 let _needsPermBtn  = false;  // true when we have a handle but need permission
@@ -259,21 +317,49 @@ async function _getHandleIDB() {
   } catch { return null; }
 }
 
-async function _syncToFile(exams) {
-  if (!_fileHandle) return;
+function _hasUnsaved() { return !_SERVER_SYNC && !!localStorage.getItem(_DIRTY_KEY); }
+
+function _markDirty() {
+  localStorage.setItem(_DIRTY_KEY, '1');
+  _setStatus('dirty', _MANUAL_SAVE ? '● Unsaved changes — tap Save' : '● Not saved to file yet');
+}
+
+function _markSaved(text) {
+  localStorage.removeItem(_DIRTY_KEY);
+  _setStatus('synced', text);
+}
+
+const _nowLabel = () => new Date().toLocaleString('en-GB',
+  { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+async function _writeHandle(handle) {
+  const writable = await handle.createWritable();
+  await writable.write(_dataFileText(true));
+  await writable.close();
+}
+
+async function _syncToFile() {
+  if (!_fileHandle) { _markDirty(); return; }
   try {
-    if (await _fileHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') return;
-    const writable = await _fileHandle.createWritable();
-    await writable.write(JSON.stringify(exams, null, 2));
-    await writable.close();
-    _setStatus('synced', '✓ Synced with file');
-  } catch {}
+    if (await _fileHandle.queryPermission({ mode: 'readwrite' }) !== 'granted') { _markDirty(); return; }
+    await _writeHandle(_fileHandle);
+    _markSaved('✓ Synced with file');
+  } catch { _markDirty(); }
+}
+
+// Read a connected file into the browser — unless the browser holds changes
+// that never reached it, in which case those are written to the file instead.
+async function _loadOrPushHandle(handle) {
+  if (_hasUnsaved()) { await _writeHandle(handle); return; }
+  const data = JSON.parse(await (await handle.getFile()).text());
+  if (_applyDataFile(data)) window.dispatchEvent(new CustomEvent('examsUpdated'));
 }
 
 // Status UI
 let _statusDot  = null;
 let _statusText = null;
 let _connectBtn = null;
+let _exportBtn  = null;
 let _statusFile = null;
 let _lastStatus = null;
 
@@ -284,6 +370,8 @@ function _setStatus(state, text) {
   if (_connectBtn) {
     if (_SERVER_SYNC) {
       _connectBtn.textContent = '🔄 Reload from exams.json';
+    } else if (_MANUAL_SAVE) {
+      _connectBtn.textContent = '📂 Open exams.json';
     } else if (state === 'needs-perm') {
       _connectBtn.textContent = '🔑 Reconnect to file';
     } else if (state === 'synced') {
@@ -292,9 +380,14 @@ function _setStatus(state, text) {
       _connectBtn.textContent = '📂 Connect exams.json';
     }
   }
+  if (_exportBtn) {
+    _exportBtn.textContent = _MANUAL_SAVE ? '💾 Save exams.json' : '⬇️ Export JSON backup';
+    _exportBtn.classList.toggle('sidebar-file-btn-alert', _MANUAL_SAVE && state === 'dirty');
+  }
   if (_statusFile) {
     const name = _SERVER_SYNC ? 'frontend/data/exams.json'
-      : (_fileHandle && _fileHandle.name) ? _fileHandle.name : '';
+      : (_fileHandle && _fileHandle.name) ? _fileHandle.name
+      : _MANUAL_SAVE ? (localStorage.getItem(_LOADED_KEY) || '') : '';
     _statusFile.textContent = name;
     _statusFile.style.display = name ? '' : 'none';
   }
@@ -305,6 +398,7 @@ function setupFileUI(dotEl, textEl, connectEl, exportEl) {
   _statusDot  = dotEl;
   _statusText = textEl;
   _connectBtn = connectEl;
+  _exportBtn  = exportEl || null;
   _statusFile = document.getElementById('filePathText');
   if (exportEl) exportEl.addEventListener('click', exportJsonFile);
   if (connectEl) connectEl.addEventListener('click', handleConnectClick);
@@ -315,12 +409,9 @@ function setupFileUI(dotEl, textEl, connectEl, exportEl) {
 
 async function handleConnectClick() {
   if (_SERVER_SYNC) { await _loadFromServer(); return; }
-  if (!window.showOpenFilePicker) {
-    // Fallback for browsers without File System Access API
-    importJsonFile(() => {
-      _setStatus('none', 'Imported (local only)');
-      window.dispatchEvent(new CustomEvent('examsUpdated'));
-    });
+  if (_MANUAL_SAVE) {
+    if (_hasUnsaved() && !confirm('You have changes that are not saved to a file yet.\n\nOpening a file will replace them. Continue?')) return;
+    importJsonFile();
     return;
   }
   if (_needsPermBtn) {
@@ -330,24 +421,24 @@ async function handleConnectClick() {
   }
 }
 
-// Try to restore handle on page load (no user gesture needed for queryPermission)
+// Page load: restore the file handle silently (Chrome / Edge), or show where
+// the browser copy came from (manual Save mode).
 async function _tryRestoreHandle() {
-  if (!window.showOpenFilePicker) { _setStatus('none', 'Local storage only'); return; }
+  if (_MANUAL_SAVE) {
+    if (_hasUnsaved()) _markDirty();
+    else if (localStorage.getItem(_LOADED_KEY)) _setStatus('synced', '✓ File loaded');
+    else _setStatus('none', 'No file opened');
+    return;
+  }
   const handle = await _getHandleIDB();
-  if (!handle) { _setStatus('none', 'Not connected'); return; }
+  if (!handle) { _hasUnsaved() ? _markDirty() : _setStatus('none', 'Not connected'); return; }
 
   const perm = await handle.queryPermission({ mode: 'readwrite' });
   if (perm === 'granted') {
     _fileHandle = handle;
     _needsPermBtn = false;
-    try {
-      const file = await handle.getFile();
-      const text = await file.text();
-      const data = JSON.parse(text);
-      localStorage.setItem(_LS_KEY, JSON.stringify(data));
-      window.dispatchEvent(new CustomEvent('examsUpdated'));
-    } catch {}
-    _setStatus('synced', '✓ Synced with file');
+    try { await _loadOrPushHandle(handle); } catch {}
+    _markSaved('✓ Synced with file');
   } else {
     _needsPermBtn = true;
     _setStatus('needs-perm', 'Click to reconnect');
@@ -356,10 +447,7 @@ async function _tryRestoreHandle() {
 
 // Connect to a new file (requires user gesture)
 async function connectToFile() {
-  if (!window.showOpenFilePicker) {
-    alert('File System Access API not supported.\nUse Import/Export buttons instead.');
-    return false;
-  }
+  if (!window.showOpenFilePicker) { importJsonFile(); return false; }
   try {
     const [handle] = await window.showOpenFilePicker({
       types: [{ description: 'JSON files', accept: { 'application/json': ['.json'] } }],
@@ -369,15 +457,14 @@ async function connectToFile() {
     const perm = await handle.requestPermission({ mode: 'readwrite' });
     if (perm !== 'granted') { alert('Read-write permission is required to save.'); return false; }
 
-    const file = await handle.getFile();
-    const text = await file.text();
-    const data = JSON.parse(text);
-    localStorage.setItem(_LS_KEY, JSON.stringify(data));
+    // A newly picked file always replaces the browser copy
+    const data = JSON.parse(await (await handle.getFile()).text());
+    _applyDataFile(data);
 
     _fileHandle   = handle;
     _needsPermBtn = false;
     await _saveHandleIDB(handle);
-    _setStatus('synced', '✓ Synced with file');
+    _markSaved('✓ Synced with file');
     window.dispatchEvent(new CustomEvent('examsUpdated'));
     return true;
   } catch (e) {
@@ -395,50 +482,93 @@ async function reconnectFile() {
     if (perm !== 'granted') return false;
     _fileHandle   = handle;
     _needsPermBtn = false;
-    const file = await handle.getFile();
-    const text = await file.text();
-    const data = JSON.parse(text);
-    localStorage.setItem(_LS_KEY, JSON.stringify(data));
-    _setStatus('synced', '✓ Synced with file');
-    window.dispatchEvent(new CustomEvent('examsUpdated'));
+    await _loadOrPushHandle(handle);
+    _markSaved('✓ Synced with file');
     return true;
   } catch { return false; }
 }
 
-// Manual import from a picked file (fallback when FSA not available)
+// Open a file with a normal file picker (Safari on iPad: Files app / OneDrive)
 function importJsonFile(callback) {
   const input = document.createElement('input');
   input.type   = 'file';
   input.accept = '.json,application/json';
+  input.style.display = 'none';
+  document.body.appendChild(input);
   input.onchange = e => {
     const file = e.target.files[0];
+    input.remove();
     if (!file) return;
     const reader = new FileReader();
     reader.onload = ev => {
       try {
-        const data = JSON.parse(ev.target.result);
-        localStorage.setItem(_LS_KEY, JSON.stringify(data));
-        _setStatus('none', 'Imported (local only)');
+        _applyDataFile(JSON.parse(ev.target.result));
+        localStorage.setItem(_LOADED_KEY, `${file.name} · opened ${_nowLabel()}`);
+        _markSaved('✓ File loaded');
+        window.dispatchEvent(new CustomEvent('examsUpdated'));
         callback && callback();
-      } catch (err) { alert('Invalid JSON file: ' + err.message); }
+      } catch (err) { alert('Could not open this file: ' + err.message); }
     };
     reader.readAsText(file);
   };
   input.click();
 }
 
-// Download current data as exams.json
-function exportJsonFile() {
-  const exams = getExams();
-  const blob  = new Blob([JSON.stringify(exams, null, 2)], { type: 'application/json' });
-  const a     = document.createElement('a');
+// Save the data file. Safari on iPad: share sheet ("Save to Files" → pick the
+// OneDrive folder). Elsewhere, or if sharing a file is not possible: download.
+async function exportJsonFile() {
+  const text = _dataFileText(true);
+  if (_MANUAL_SAVE && typeof File === 'function' && navigator.canShare) {
+    const file = new File([text], 'exams.json', { type: 'application/json' });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        localStorage.setItem(_LOADED_KEY, `exams.json · saved ${_nowLabel()}`);
+        _markSaved('✓ Saved');
+        return;
+      } catch (e) {
+        if (e.name === 'AbortError') return;   // share sheet closed without saving
+      }
+    }
+  }
+  const blob = new Blob([text], { type: 'application/json' });
+  const a    = document.createElement('a');
   a.href     = URL.createObjectURL(blob);
   a.download = 'exams.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+  if (_MANUAL_SAVE) {
+    localStorage.setItem(_LOADED_KEY, `exams.json · downloaded ${_nowLabel()}`);
+    _markSaved('✓ Downloaded');
+  }
 }
+
+// ── "No data loaded" notice (hosted site, nothing opened yet) ─
+function _updateNoDataNotice() {
+  if (_SERVER_SYNC) return;
+  const main = document.querySelector('.main-content');
+  if (!main) return;
+  let box = document.getElementById('noDataNotice');
+  if (getExams().length) { if (box) box.remove(); return; }
+  if (box) return;
+  box = document.createElement('div');
+  box.id = 'noDataNotice';
+  box.className = 'no-data-notice no-print';
+  box.innerHTML = '<div><strong>No data loaded.</strong> Open your <code>exams.json</code> file ' +
+    '(for example from OneDrive in the Files app) to start.</div>' +
+    '<button type="button" class="btn btn-primary btn-sm">📂 Open exams.json</button>';
+  box.querySelector('button').addEventListener('click', handleConnectClick);
+  const page = main.querySelector('.page-container, .vm-content');
+  const topbar = main.querySelector('.topbar');
+  if (page) page.prepend(box);
+  else if (topbar) topbar.after(box);
+  else main.prepend(box);
+}
+document.addEventListener('DOMContentLoaded', _updateNoDataNotice);
+window.addEventListener('examsUpdated', _updateNoDataNotice);
+
 
 // ── CRUD — Exams ──────────────────────────────────────────
 
@@ -537,6 +667,7 @@ function saveStudents(examId, students) {
   // Linked parts: re-seat all parts together so seats match across parts.
   const linked = _linkedGroup(exams, exam);
   if (linked) _optimizeLinkedIn(exams, linked);
+  else _pinDisciplinaryIn(exams, [exam]);
   _saveExams(exams);
   return exams[idx];
 }
@@ -586,6 +717,9 @@ function updateSeat(examId, studentId, newSeat, newVenueId) {
 
   const examVenueIds = _getVenueIds(exam);
   const clearSeat = newSeat === null || newSeat === undefined || newSeat === '';
+  if (!clearSeat && _isWarned(exam.students[si])) {
+    return { error: 'This student has an attendance warning and does not get a seat. Clear the warning first.' };
+  }
 
   if (newVenueId && !examVenueIds.includes(newVenueId)) {
     return { error: `Venue ${newVenueId} is not assigned to this exam` };
@@ -612,7 +746,7 @@ function updateSeat(examId, studentId, newSeat, newVenueId) {
   // so check and apply the change in all of those parts.
   const linked = _linkedGroup(exams, exam);
   if (linked) {
-    const mine = linked.filter(p => (p.students || []).some(s => s.studentId === studentId));
+    const mine = linked.filter(p => (p.students || []).some(s => s.studentId === studentId && !_isWarned(s)));
     const ids  = new Set(linked.map(p => p.id));
     for (const p of mine) {
       if (!_getVenueIds(p).includes(venueId)) return { error: `Venue ${venueId} is not assigned to linked part ${p.moduleCode}` };
@@ -662,7 +796,11 @@ function removeStudent(examId, studentId) {
   if (exam.students.length === before) return null;
   // Linked parts: leave everyone else where they are (re-seating this part
   // alone would break same-seat-in-every-part).
-  if (_getVenueIds(exam).length > 0 && !_linkedGroup(exams, exam)) exam.students = _assignSeatsMultiVenue(exam, exams);
+  if (_getVenueIds(exam).length > 0 && !_linkedGroup(exams, exam)) {
+    exam.students = _assignSeatsMultiVenue(exam, exams);
+    exams[idx] = exam;
+    _pinDisciplinaryIn(exams, [exam]);
+  }
   exams[idx] = exam;
   _saveExams(exams);
   return exam;
@@ -689,9 +827,14 @@ function toggleAttendanceWarning(examId, studentId) {
   const si    = exam.students.findIndex(s => s.studentId === studentId);
   if (si === -1) return { error: 'Student not found' };
 
+  const flag = !exam.students[si].attendanceWarning;
+  // Marking a warning vacates the seat (the next optimise reuses it); the
+  // student stays on their room's attendance sheet. Clearing it leaves the
+  // student without a seat until the next Optimise Seating.
   exam.students[si] = {
     ...exam.students[si],
-    attendanceWarning: !exam.students[si].attendanceWarning
+    attendanceWarning: flag,
+    ...(flag ? { seatAssigned: null, venueId: _warnedVenue(exam, exam.students[si]) } : {})
   };
   exams[idx] = exam;
   _saveExams(exams);
@@ -803,6 +946,7 @@ function _optimizeLinkedIn(exams, group) {
   const byId = new Map();
   for (const p of parts) {
     for (const s of p.students || []) {
+      if (_isWarned(s)) continue;   // no seat for attendance-warning entries
       if (!byId.has(s.studentId)) byId.set(s.studentId, { studentId: s.studentId, studentName: s.studentName || '', parts: new Set() });
       byId.get(s.studentId).parts.add(p.id);
     }
@@ -926,6 +1070,7 @@ function _optimizeLinkedIn(exams, group) {
   for (const p of parts) {
     const order = _getVenueIds(p);
     p.students = (p.students || []).map(s => {
+      if (_isWarned(s)) return { ...s, seatAssigned: null, venueId: _warnedVenue(p, s) };
       const a = seatOf.get(s.studentId);
       if (a && a.seat) { assignments.push({ examId: p.id, studentId: s.studentId, seat: a.seat, venueId: a.venueId }); return { ...s, seatAssigned: a.seat, venueId: a.venueId }; }
       return { ...s, seatAssigned: null, venueId: null };
@@ -938,6 +1083,9 @@ function _optimizeLinkedIn(exams, group) {
     });
   }
 
+  // Disciplinary students → seat C1 in every part they sit.
+  const disciplinary = _pinDisciplinaryIn(exams, parts);
+
   const pairs = [];
   for (const p of parts) pairs.push(..._findSideBySide(exams, p.date, p.startTime, p.endTime, _getVenueIds(p)));
   const seen = new Set();
@@ -947,7 +1095,7 @@ function _optimizeLinkedIn(exams, group) {
   return {
     success: true,
     message: `Linked parts ${parts.map(p => p.moduleCode).join(', ')} seated together — ${seatOf.size} students keep the same seat in every part they sit${shared ? ` (${shared} seat(s) shared by students whose parts don't overlap)` : ''}${warnSuffix}`,
-    assignments, venueErrors, sideBySide, linkedParts: parts.map(p => p.moduleCode)
+    assignments, venueErrors, sideBySide, disciplinary, linkedParts: parts.map(p => p.moduleCode)
   };
 }
 
@@ -1009,7 +1157,7 @@ function _optimizeSeatingIn(exams, examId) {
   const thisModuleExams = _moduleGroup(exams, exam);
   const thisGroupIds    = new Set(thisModuleExams.map(e => e.id));
   const allModuleStudents = thisModuleExams
-    .flatMap(e => e.students.map(s => ({ ...s, examId: e.id })))
+    .flatMap(e => e.students.filter(s => !_isWarned(s)).map(s => ({ ...s, examId: e.id })))
     .sort((a, b) => (a.studentName || '').localeCompare(b.studentName || ''));
 
   const n = allModuleStudents.length;
@@ -1047,7 +1195,7 @@ function _optimizeSeatingIn(exams, examId) {
       // to their exam's first venue — include them so they get a seat too.
       const homeVenue = _getVenueIds(e)[0];
       const vStudents = e.students
-        .filter(s => s.venueId === venueId || (!s.venueId && venueId === homeVenue))
+        .filter(s => !_isWarned(s) && (s.venueId === venueId || (!s.venueId && venueId === homeVenue)))
         .map(s => ({ ...s, examId: e.id }));
       if (!vStudents.length) continue;
       if (!otherQueues.has(mKey)) otherQueues.set(mKey, []);
@@ -1303,6 +1451,7 @@ function _optimizeSeatingIn(exams, examId) {
     const eIdx = examIndexMap.get(eid);
     if (eIdx === undefined) continue;
     exams[eIdx].students = exams[eIdx].students.map(student => {
+      if (_isWarned(student)) return { ...student, seatAssigned: null, venueId: _warnedVenue(exams[eIdx], student) };
       const asgn = assignmentMap.get(`${eid}::${student.studentId}`);
       if (asgn) return { ...student, seatAssigned: asgn.seat, venueId: asgn.venueId };
       if (student.venueId && venueIdSet.has(student.venueId)) {
@@ -1321,6 +1470,9 @@ function _optimizeSeatingIn(exams, examId) {
     });
   }
 
+  // Disciplinary students → seat C1 (swapping with whoever got it).
+  const disciplinary = _pinDisciplinaryIn(exams, [...involvedExamIds].map(id => exams[examIndexMap.get(id)]).filter(Boolean));
+
   const sideBySide = _sideBySideWarnings(
     _findSideBySide(exams, exam.date, exam.startTime, exam.endTime, validVenueIds)
   );
@@ -1331,7 +1483,8 @@ function _optimizeSeatingIn(exams, examId) {
     message: `Seating optimized across ${validVenueIds.length} venue(s) — ${allAssignments.length} students redistributed evenly and seated in alternate columns${warnSuffix}`,
     assignments: allAssignments,
     venueErrors,
-    sideBySide
+    sideBySide,
+    disciplinary
   };
 }
 
@@ -1379,6 +1532,261 @@ function _sideBySideWarnings(pairs, withDate) {
   return [...byKey].map(([key, seats]) => `${key} side by side at ${seats.join(', ')}`);
 }
 
+// ── Disciplinary students (fixed seat C1) ─────────────────
+// Students on the disciplinary list (Disciplinary_list.xlsx: attempted to
+// cheat) always sit in seat C1 of their room, whatever the optimiser does.
+// When several sit the same exam, they are spread over its rooms so each gets
+// a C1 (the C1 holder there swaps seats with them). When there are more of
+// them than rooms, the extra ones get another front-row seat, as far as
+// possible from the others and never beside one. Shown on screen only — the
+// attendance sheet and seating plan never mention it.
+// The list itself is personal data, so it is not in the code: it lives in the
+// data file (exams.json → "disciplinary": [{ studentId, studentName }]) and in
+// localStorage (eau_disciplinary_v1) once that file is loaded.
+const _PIN_SEAT = 'C1';
+
+function isDisciplinaryStudent(studentId) {
+  return _disciplinaryMap().has(String(studentId || '').trim());
+}
+function _disciplinaryName(studentId) {
+  return _disciplinaryMap().get(String(studentId || '').trim()) || '';
+}
+
+const _seatCol = seat => (/^[A-Z]+/.exec(seat || '') || [''])[0];
+const _seatRow = seat => parseInt(String(seat || '').replace(/^[A-Z]+/, ''), 10) || 0;
+
+// One student's seat as a unit: every linked part they sit (same seat in
+// all), else just this exam. `allowed` = rooms used by all of those exams.
+function _seatUnit(exams, exam, studentId) {
+  const parts = _linkedGroup(exams, exam) || [exam];
+  const entries = [];
+  for (const p of parts) {
+    const s = (p.students || []).find(x => x.studentId === studentId);
+    if (s && !_isWarned(s)) entries.push({ exam: p, s });
+  }
+  const allowed = new Set(_getVenueIds(entries[0].exam));
+  for (const en of entries.slice(1)) for (const v of [...allowed]) if (!_getVenueIds(en.exam).includes(v)) allowed.delete(v);
+  const seated = entries.find(en => en.s.seatAssigned) || entries[0];
+  return { studentId, entries, allowed, venue: seated.s.venueId, seat: seated.s.seatAssigned };
+}
+
+// Students of any exam overlapping the unit's time holding venue/seat.
+function _seatHolders(exams, unit, venueId, seat) {
+  const own = new Set(unit.entries.map(en => en.s));
+  const out = [];
+  for (const e of exams) {
+    if (!unit.entries.some(en => en.exam.date === e.date && e.startTime < en.exam.endTime && en.exam.startTime < e.endTime)) continue;
+    for (const s of e.students || []) {
+      if (!own.has(s) && s.venueId === venueId && s.seatAssigned === seat) out.push({ exam: e, s });
+    }
+  }
+  return out;
+}
+
+// Seats of disciplinary students (other than the unit) in a room during the unit's time.
+function _disciplinarySeatsNear(exams, unit, venueId) {
+  const own = new Set(unit.entries.map(en => en.s));
+  const seats = new Set();
+  for (const e of exams) {
+    if (!unit.entries.some(en => en.exam.date === e.date && e.startTime < en.exam.endTime && en.exam.startTime < e.endTime)) continue;
+    for (const s of e.students || []) {
+      if (!own.has(s) && s.venueId === venueId && s.seatAssigned && isDisciplinaryStudent(s.studentId)) seats.add(s.seatAssigned);
+    }
+  }
+  return seats;
+}
+
+// Same-module students directly beside a seat (normal rooms only).
+function _besideSame(exams, unit, room, seat) {
+  if (_NO_ALTERNATE_VENUES.has(room.id)) return 0;
+  const cols = room.columnRows ? Object.keys(room.columnRows) : room.columns;
+  const ci = cols.indexOf(_seatCol(seat));
+  const row = _seatRow(seat);
+  const codes = new Set(unit.entries.map(en => en.exam.moduleCode));
+  let n = 0;
+  for (const nc of [cols[ci - 1], cols[ci + 1]]) {
+    if (!nc) continue;
+    n += _seatHolders(exams, unit, room.id, `${nc}${row}`).filter(h => codes.has(h.exam.moduleCode)).length;
+  }
+  return n;
+}
+
+// Pin every disciplinary student seated in `scope` exams to C1 (or a front-row
+// seat). Mutates `exams`; returns notes for the students who could not get C1.
+function _pinDisciplinaryIn(exams, scope) {
+  const classroomMap = new Map(getClassrooms().map(c => [c.id, c]));
+  const units = [];
+  const seen = new Set();
+  for (const e of scope) {
+    for (const s of e.students || []) {
+      if (!isDisciplinaryStudent(s.studentId) || !s.venueId || !s.seatAssigned) continue;
+      const u = _seatUnit(exams, e, s.studentId);
+      const key = s.studentId + '|' + u.entries.map(en => en.exam.id).sort().join(',');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      units.push(u);
+    }
+  }
+  if (!units.length) return [];
+
+  const touched = new Set();
+  // Move unit u to venue/seat. Students holding that seat move to u's old
+  // seat (a swap) or to another free seat of their room. All-or-nothing.
+  const tryMove = (u, venueId, seat) => {
+    if (u.venue === venueId && u.seat === seat) return true;
+    const holders = _seatHolders(exams, u, venueId, seat);
+    if (holders.some(h => isDisciplinaryStudent(h.s.studentId))) return false;
+    const snap = [];
+    const remember = en => { snap.push([en.s, en.s.venueId, en.s.seatAssigned]); touched.add(en.exam); };
+    const rollback = () => { for (const [s, v, st] of snap.reverse()) { s.venueId = v; s.seatAssigned = st; } };
+    const old = { venue: u.venue, seat: u.seat };
+    u.entries.forEach(en => { remember(en); en.s.seatAssigned = null; });
+    const avoid = `${venueId}|${seat}`;
+    for (const h of holders) {
+      if (h.s.venueId !== venueId || h.s.seatAssigned !== seat) continue;   // already moved with its unit
+      const hu = _seatUnit(exams, h.exam, h.s.studentId);
+      const room = classroomMap.get(hu.venue);
+      const cands = [];
+      if (hu.allowed.has(old.venue) && classroomMap.has(old.venue)) cands.push([old.venue, old.seat]);
+      if (room) _generateAllSeats(room).forEach(st => cands.push([room.id, st]));
+      let best = null;
+      for (const [v, st] of cands) {
+        if (`${v}|${st}` === avoid || _seatHolders(exams, hu, v, st).length) continue;
+        if (v === old.venue && st === old.seat) { best = [v, st]; break; }   // clean swap
+        const score = _besideSame(exams, hu, classroomMap.get(v), st);
+        if (!best || score < best[2]) best = [v, st, score];
+        if (score === 0) break;
+      }
+      if (!best) { rollback(); return false; }
+      hu.entries.forEach(en => { remember(en); en.s.venueId = best[0]; en.s.seatAssigned = best[1]; });
+    }
+    u.entries.forEach(en => { en.s.venueId = venueId; en.s.seatAssigned = seat; });
+    u.venue = venueId;
+    u.seat = seat;
+    return true;
+  };
+
+  const c1Free = (u, v) => {
+    const room = classroomMap.get(v);
+    return room && _generateAllSeats(room).includes(_PIN_SEAT) &&
+      !_seatHolders(exams, u, v, _PIN_SEAT).some(h => isDisciplinaryStudent(h.s.studentId));
+  };
+
+  // Already on C1 first (they stay), then the most restricted.
+  units.sort((a, b) => (b.seat === _PIN_SEAT) - (a.seat === _PIN_SEAT) || a.allowed.size - b.allowed.size || b.entries.length - a.entries.length);
+  const notes = [];
+  for (const u of units) {
+    if (u.seat === _PIN_SEAT && c1Free(u, u.venue)) continue;
+    // C1: own room first, then the room with the fewest disciplinary students.
+    const rooms = [...u.allowed].filter(v => c1Free(u, v))
+      .sort((a, b) => (b === u.venue) - (a === u.venue) || _disciplinarySeatsNear(exams, u, a).size - _disciplinarySeatsNear(exams, u, b).size);
+    if (rooms.some(v => tryMove(u, v, _PIN_SEAT))) continue;
+
+    // No C1 left: another row-1 seat (a column's first seat only where the
+    // room has no row 1 left), far from — never beside — the others, and
+    // preferably not beside a classmate.
+    const opts = [];
+    for (const v of u.allowed) {
+      const room = classroomMap.get(v);
+      if (!room) continue;
+      const cols = room.columnRows ? Object.keys(room.columnRows) : room.columns;
+      const rowsOf = col => room.columnRows ? room.columnRows[col] : room.rows;
+      const others = [..._disciplinarySeatsNear(exams, u, v)];
+      for (let ci = 0; ci < cols.length; ci++) {
+        const rows = rowsOf(cols[ci]);
+        if (!rows || !rows.length) continue;
+        const seat = `${cols[ci]}${Math.min(...rows)}`;
+        if (seat === _PIN_SEAT || others.includes(seat)) continue;
+        const dist = others.length ? Math.min(...others.map(o => _seatRow(o) === _seatRow(seat) ? Math.abs(cols.indexOf(_seatCol(o)) - ci) : 99)) : 99;
+        if (dist === 1 && !_NO_ALTERNATE_VENUES.has(v)) continue;   // never beside another disciplinary student
+        opts.push({ v, seat, dist, own: v === u.venue, ci, row1: _seatRow(seat) === 1, beside: _besideSame(exams, u, room, seat) });
+      }
+    }
+    // Seat priority after C1: E1 first, A1 last, other row-1 seats in between.
+    const rank = s => s === 'E1' ? 0 : s === 'A1' ? 2 : 1;
+    opts.sort((a, b) => b.row1 - a.row1 || rank(a.seat) - rank(b.seat) || Math.min(b.dist, 3) - Math.min(a.dist, 3) || a.beside - b.beside ||
+      b.dist - a.dist || b.own - a.own || a.ci - b.ci);
+    const name = _disciplinaryName(u.studentId) || u.studentId;
+    const label = `${name} (${u.studentId}) — ${u.entries.map(en => en.exam.moduleCode).join(' + ')} ${u.entries[0].exam.date}`;
+    const roomName = v => classroomMap.get(v)?.name || v;
+    const done = opts.find(o => (u.venue === o.v && u.seat === o.seat) || tryMove(u, o.v, o.seat));
+    if (done) notes.push(`${label}: no free C1, seated at front-row ${done.seat} (${roomName(done.v)})`);
+    else notes.push(`${label}: could not be moved to C1 or the front row, stays at ${u.seat} (${roomName(u.venue)})`);
+  }
+
+  // A pinned seat can land a student beside classmates (e.g. in a column-split
+  // room). Repair: swap other students between seats while that lowers the
+  // room's same-module side-by-side pairs. Disciplinary students never move.
+  const repaired = new Set();
+  for (const u of units) {
+    const room = classroomMap.get(u.venue);
+    const ex0 = u.entries[0].exam;
+    const key = `${ex0.date}|${ex0.startTime}|${ex0.endTime}|${u.venue}`;
+    if (!room || _NO_ALTERNATE_VENUES.has(u.venue) || repaired.has(key)) continue;
+    repaired.add(key);
+    _repairSideBySide(exams, ex0, room, touched);
+  }
+  touched.forEach(_sortBySeat);
+  return notes;
+}
+
+// Hill-climb: swap two non-disciplinary students (different modules, same
+// room) when it reduces the same-module side-by-side pairs in the room.
+function _repairSideBySide(exams, refExam, room, touched) {
+  const pairsNow = () => _findSideBySide(exams, refExam.date, refExam.startTime, refExam.endTime, [room.id]);
+  let pairs = pairsNow();
+  for (let iter = 0; iter < 40 && pairs.length; iter++) {
+    const live = [];
+    for (const e of exams) {
+      if (e.date !== refExam.date || !(e.startTime < refExam.endTime && refExam.startTime < e.endTime)) continue;
+      for (const s of e.students || []) if (s.venueId === room.id && s.seatAssigned) live.push({ exam: e, s });
+    }
+    const atSeat = new Map(live.map(x => [x.s.seatAssigned, x]));
+    let improved = false;
+    for (const p of pairs) {
+      for (const seat of p.seats.split('/')) {
+        const a = atSeat.get(seat);
+        if (!a || isDisciplinaryStudent(a.s.studentId)) continue;
+        const ua = _seatUnit(exams, a.exam, a.s.studentId);
+        for (const b of live) {
+          if (b === a || b.exam.moduleCode === a.exam.moduleCode || isDisciplinaryStudent(b.s.studentId)) continue;
+          const ub = _seatUnit(exams, b.exam, b.s.studentId);
+          const sa = a.s.seatAssigned, sb = b.s.seatAssigned;
+          const ownB = new Set(ub.entries.map(en => en.s)), ownA = new Set(ua.entries.map(en => en.s));
+          if (_seatHolders(exams, ua, room.id, sb).some(h => !ownB.has(h.s))) continue;
+          if (_seatHolders(exams, ub, room.id, sa).some(h => !ownA.has(h.s))) continue;
+          ua.entries.forEach(en => { en.s.seatAssigned = sb; });
+          ub.entries.forEach(en => { en.s.seatAssigned = sa; });
+          const next = pairsNow();
+          if (next.length < pairs.length) {
+            ua.entries.concat(ub.entries).forEach(en => touched.add(en.exam));
+            pairs = next;
+            improved = true;
+            break;
+          }
+          ua.entries.forEach(en => { en.s.seatAssigned = sa; });
+          ub.entries.forEach(en => { en.s.seatAssigned = sb; });
+        }
+        if (improved) break;
+      }
+      if (improved) break;
+    }
+    if (!improved) break;
+  }
+}
+
+// Order an exam's students by venue (exam order), then column, then row.
+function _sortBySeat(exam) {
+  const order = _getVenueIds(exam);
+  exam.students = (exam.students || []).slice().sort((a, b) => {
+    const viA = order.indexOf(a.venueId), viB = order.indexOf(b.venueId);
+    if (viA !== viB) return (viA === -1 ? 999 : viA) - (viB === -1 ? 999 : viB);
+    const cA = _seatCol(a.seatAssigned), cB = _seatCol(b.seatAssigned);
+    if (cA !== cB) return cA.localeCompare(cB);
+    return _seatRow(a.seatAssigned) - _seatRow(b.seatAssigned);
+  });
+}
+
 // Optimise every exam on every day in every venue in one go.
 // Runs the per-module optimiser once per module group (see _moduleGroup),
 // in chronological order. Each pass re-lays out every venue it touches
@@ -1419,6 +1827,10 @@ function optimizeAllSeating() {
     }
   }
 
+  // Final pass: later passes may have re-laid out rooms, so pin the
+  // disciplinary students once more over the finished layout.
+  const disciplinary = optimised > 0 ? _pinDisciplinaryIn(exams, exams) : [];
+
   if (optimised > 0) _saveExams(exams);
 
   // Side-by-side check on the FINAL layout (later passes re-lay out venues,
@@ -1445,12 +1857,12 @@ function optimizeAllSeating() {
   const venues = new Set(ordered.flatMap(e => _getVenueIds(e))).size;
   const seated = exams.reduce((n, e) => n + (e.students || []).filter(s => s.seatAssigned).length, 0);
   const unseated = exams.reduce((n, e) =>
-    n + (_getVenueIds(e).length ? (e.students || []).filter(s => !s.seatAssigned).length : 0), 0);
+    n + (_getVenueIds(e).length ? (e.students || []).filter(s => !s.seatAssigned && !_isWarned(s)).length : 0), 0);
 
   return {
     success: optimised > 0,
     optimised, total: ordered.length, days, venues, seated, unseated,
-    failures, warnings: [...warnings], sideBySide
+    failures, warnings: [...warnings], sideBySide, disciplinary
   };
 }
 

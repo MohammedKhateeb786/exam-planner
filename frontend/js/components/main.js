@@ -274,7 +274,7 @@ function renderExamList() {
             <td>${getProgramDisplay(exam).length ? getProgramDisplay(exam).map(p => `<span class="pill pill-blue">${escHtml(p)}</span>`).join(' ') : '<span class="pill pill-gray">—</span>'}</td>
             <td><span class="pill ${typeClass}">${escHtml(exam.examName)}</span></td>
             <td><span class="pill pill-gray">${escHtml(exam.semester)}</span></td>
-            <td>${formatTime(exam.startTime)} – ${formatTime(exam.endTime)}</td>
+            <td class="nowrap">${formatTime(exam.startTime)} – ${formatTime(exam.endTime)}</td>
             <td>${escHtml(venue)}</td>
             <td>${escHtml(exam.instructorName || '—')}</td>
             <td>${escHtml(exam.invigilatorName || '—')}</td>

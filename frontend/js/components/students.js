@@ -248,7 +248,8 @@ function renderStudentList() {
       ? (classroomMap.get(s.venueId)?.name || s.venueId)
       : '—';
     const venueHtml = `<span style="font-size:12px; color:#444;">${escHtml(venueLabel)}</span>`;
-    const warnBadge = flagged ? ' <span class="pill pill-warn" style="margin-left:6px;">⚠️ Attendance Warning</span>' : '';
+    const warnBadge = (flagged ? ' <span class="pill pill-warn" style="margin-left:6px;">⚠️ Attendance Warning</span>' : '') +
+      (isDisciplinaryStudent(s.studentId) ? ' <span class="pill pill-disc" title="Disciplinary list: seat fixed to C1 (screen only, never printed)">🔒 Disciplinary · C1</span>' : '');
     const toggleLabel = flagged ? '✓ Clear Warning' : '🚫 Mark Warning';
     const toggleClass = flagged ? 'btn-outline' : 'btn-warn';
     // Use data-* attributes + a delegated click handler instead of inline
@@ -696,11 +697,15 @@ aiOptimizeBtn.addEventListener('click', () => {
     if (data.error) throw new Error(data.error);
 
     const sideBySide = data.sideBySide || [];
-    const sideBySideHtml = sideBySide.length ? `
+    const sideBySideHtml = (sideBySide.length ? `
         <div class="alert alert-warning" style="margin-top:8px; font-size:12px;">
           <strong>⚠ Same-module students are still seated side by side</strong> (room too full to separate them):
           <ul style="margin:6px 0 0 18px;">${sideBySide.map(w => `<li>${escHtml(w)}</li>`).join('')}</ul>
-        </div>` : '';
+        </div>` : '') + ((data.disciplinary || []).length ? `
+        <div class="alert alert-warning" style="margin-top:8px; font-size:12px;">
+          <strong>🔒 Disciplinary students not on C1</strong> (more of them than rooms):
+          <ul style="margin:6px 0 0 18px;">${data.disciplinary.map(w => `<li>${escHtml(w)}</li>`).join('')}</ul>
+        </div>` : '');
 
     aiResult.style.display = 'block';
     aiResult.innerHTML = `
