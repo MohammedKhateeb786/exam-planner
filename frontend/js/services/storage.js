@@ -1545,6 +1545,17 @@ function _sideBySideWarnings(pairs, withDate) {
 // localStorage (eau_disciplinary_v1) once that file is loaded.
 const _PIN_SEAT = 'C1';
 
+// Coordinator exception: on these dates, disciplinary students in non-ABAME
+// exams sit in row 1 of a column their own module (batch) occupies, in any
+// column, instead of C1 / E1. ABAME-only exams keep the C1 rule.
+const _ROW1_RULE_DATES = new Set(['2026-12-17']);
+function _rowOneRule(unit) {
+  const ex = unit.entries[0].exam;
+  if (!_ROW1_RULE_DATES.has(ex.date)) return false;
+  const progs = Array.isArray(ex.programs) ? ex.programs : (ex.program ? [ex.program] : []);
+  return !(progs.length === 1 && progs[0] === 'ABAME');
+}
+
 function isDisciplinaryStudent(studentId) {
   return _disciplinaryMap().has(String(studentId || '').trim());
 }
@@ -1672,10 +1683,55 @@ function _pinDisciplinaryIn(exams, scope) {
       !_seatHolders(exams, u, v, _PIN_SEAT).some(h => isDisciplinaryStudent(h.s.studentId));
   };
 
+  // Row-1 rule (see _ROW1_RULE_DATES): row 1 of a column where the student's
+  // own module sits in their room, instead of C1. Columns with the most
+  // classmates first, then the one nearest their current seat. Never beside
+  // another disciplinary student. Returns the seat taken, or null.
+  const pinRowOne = u => {
+    const room = classroomMap.get(u.venue);
+    if (!room) return null;
+    const cols = room.columnRows ? Object.keys(room.columnRows) : room.columns;
+    const hasRow1 = col => (room.columnRows ? room.columnRows[col] : room.rows || []).includes(1);
+    const codes = new Set(u.entries.map(en => en.exam.moduleCode));
+    const own = new Set(u.entries.map(en => en.s));
+    const mates = new Map();
+    for (const e of exams) {
+      if (!codes.has(e.moduleCode) || !u.entries.some(en => en.exam.date === e.date && e.startTime < en.exam.endTime && en.exam.startTime < e.endTime)) continue;
+      for (const s of e.students || []) {
+        if (own.has(s) || s.venueId !== u.venue || !s.seatAssigned) continue;
+        const c = _seatCol(s.seatAssigned);
+        mates.set(c, (mates.get(c) || 0) + 1);
+      }
+    }
+    const cur = cols.indexOf(_seatCol(u.seat));
+    const others = [..._disciplinarySeatsNear(exams, u, u.venue)].filter(s => _seatRow(s) === 1).map(s => cols.indexOf(_seatCol(s)));
+    const ok = ci => !others.some(o => Math.abs(o - ci) <= 1);   // not on or beside another one
+    const batchCols = cols.map((c, ci) => ({ c, ci, n: mates.get(c) || 0 }))
+      .filter(x => x.n > 0 && hasRow1(x.c) && ok(x.ci))
+      .sort((a, b) => b.n - a.n || Math.abs(a.ci - cur) - Math.abs(b.ci - cur));
+    if (batchCols.length && u.seat === `${_seatCol(u.seat)}1` && batchCols.some(x => x.c === _seatCol(u.seat))) return u.seat;
+    for (const x of batchCols) if (tryMove(u, u.venue, `${x.c}1`)) return u.seat;
+    // No classmates' column free: any free row-1 seat in the room, nearest first
+    const any = cols.map((c, ci) => ({ c, ci })).filter(x => hasRow1(x.c) && ok(x.ci))
+      .sort((a, b) => Math.abs(a.ci - cur) - Math.abs(b.ci - cur));
+    for (const x of any) if (tryMove(u, u.venue, `${x.c}1`)) return null;
+    return null;
+  };
+
   // Already on C1 first (they stay), then the most restricted.
   units.sort((a, b) => (b.seat === _PIN_SEAT) - (a.seat === _PIN_SEAT) || a.allowed.size - b.allowed.size || b.entries.length - a.entries.length);
   const notes = [];
+  // Row-1-rule students go first, so the C1 logic below works around them.
+  const rowOne = units.filter(_rowOneRule);
+  for (const u of rowOne) {
+    if (pinRowOne(u)) continue;
+    const name = _disciplinaryName(u.studentId) || u.studentId;
+    const roomName = classroomMap.get(u.venue)?.name || u.venue;
+    notes.push(`${name} (${u.studentId}) — ${u.entries.map(en => en.exam.moduleCode).join(' + ')} ${u.entries[0].exam.date}: ` +
+      `no row-1 seat free in a column of their module, seated at ${u.seat} (${roomName})`);
+  }
   for (const u of units) {
+    if (_rowOneRule(u)) continue;
     if (u.seat === _PIN_SEAT && c1Free(u, u.venue)) continue;
     // C1: own room first, then the room with the fewest disciplinary students.
     const rooms = [...u.allowed].filter(v => c1Free(u, v))
